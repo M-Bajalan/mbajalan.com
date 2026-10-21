@@ -1,245 +1,368 @@
 """
-Builds the social share cards (og:image) for mbajalan.com.
+Builds the social share cards (og:image) for mbajalan.com - from the pages themselves.
 
-Why this exists as a script rather than a design file: the cards have to match the
-site's own tokens exactly, and those tokens live in oklch() in tokens.css. Anything
-hand-drawn drifts the first time a colour changes. This reads like the site because
-it is drawn from the same numbers.
+Each card is a nameplate on the left and, on the right, a piece of the real page: the
+tiles and the chart, the slider and its verdict, the tool's own output. Nothing on the
+right is drawn for the card. A browser opens the page, the script cuts a rectangle out
+of what it rendered, and that rectangle is the picture. If the page changes, running
+this again changes the card; a card that shows a dashboard the site does not have is
+not possible.
 
-Three things about og:image that decide the whole design:
+The words on the left are set by the same browser from the site's own tokens.css and
+its own typeface file, so the card cannot drift from the stylesheet either.
+
+Three things about og:image that decide the rest:
 
   1. SVG is not accepted as an og:image by any major platform. The rest of this site
      is SVG all the way down; the share card cannot be. It has to be a raster PNG.
   2. No platform re-themes the image for dark mode. The pixels you export are the
-     pixels everyone sees, on every theme. So the background is flattened onto the
-     light-theme cream deliberately - a transparent card would disappear into the
-     dark chat UIs that make up half of where these links get pasted.
-  3. Facebook caches by URL essentially forever. The output filenames carry a
-     version suffix so a future card can bust the cache by changing the URL, which
-     is the only mechanism that reliably works.
+     pixels everyone sees, in every chat and feed, light or dark. So the card is the
+     light theme, always, on a ground of its own.
+  3. Facebook caches by URL essentially forever. The output filenames carry a version
+     suffix so a new card can bust the cache by changing the URL, which is the only
+     mechanism that reliably works. This is v2. v1 was type only, drawn in Georgia;
+     its four files stay in this folder, so a preview cached against the old address
+     still finds its picture.
 
-Fonts: the site serves Newsreader (a variable woff2 in /fonts). Pillow can only read
-TTF/OTF and unpacking woff2 needs a brotli build this machine does not have, so the
-cards are drawn in Georgia - the site's own declared fallback face, and what a reader
-sees for the first fraction of a second before Newsreader swaps in. Close cousin,
-same warmth; a Newsreader TTF dropped into FONT_DIR would be picked up by swapping
-the three names below.
-
-Run:  python og/build_card.py
-Out:  og/card-home-v1.png, og/card-demo-v1.png, og/card-margin-v1.png, og/card-kibsu-v1.png
+Needs:  Playwright for Python (python -m pip install playwright) and a Chromium to
+        drive - Edge or Chrome if one is installed, otherwise `playwright install
+        chromium`. Pillow is optional: with it, a card over the size ceiling is reduced
+        to a 256-colour palette instead of merely being reported.
+Run:    python og/build_card.py            (from anywhere; it serves the repo itself)
+Out:    og/card-home-v2.png, og/card-demo-v2.png, og/card-margin-v2.png, og/card-kibsu-v2.png
 """
 
 from __future__ import annotations
 
+import base64
+import functools
+import html
+import http.server
+import io
 import math
 import pathlib
 import sys
+import threading
 
 try:
-    from PIL import Image, ImageDraw, ImageFont
+    from playwright.sync_api import sync_playwright
 except ImportError:  # pragma: no cover
-    sys.exit("Pillow is required:  python -m pip install Pillow")
+    sys.exit("Playwright is required:  python -m pip install playwright")
 
 HERE = pathlib.Path(__file__).resolve().parent
+ROOT = HERE.parent
 
 WIDTH, HEIGHT = 1200, 630          # 1.91:1, the ratio every platform accepts uncropped
-MARGIN = 84
+CEILING_KB = 300                   # WhatsApp degrades well below its documented cap
+
+# The picture's frame: a sheet that starts inside the card and runs off its right and
+# bottom edges. Only the top-left corner of it is ever seen.
+FRAME_LEFT, FRAME_TOP = 500, 78
+PAD = 22                           # the sheet's own margin, between its edge and the piece
+VIEW_W = WIDTH - FRAME_LEFT - 1 - PAD     # room for the piece: frame, less hairline and margin
+VIEW_H = HEIGHT - FRAME_TOP - 1 - PAD
 
 
 # --------------------------------------------------------------------------
-# Colour. tokens.css is authored in oklch(); Pillow speaks 8-bit sRGB. This is
-# the standard OKLab -> linear sRGB -> gamma path, so the card cannot drift from
-# the stylesheet: the values below are copied verbatim from tokens.css.
+# The cards. `page` is the page the picture is cut from. The cut begins exactly at
+# the top-left corner of `start` and runs until the frame is full, so it usually
+# leaves the card through the right and bottom edges mid-chart, which is the point:
+# it is a piece of something larger. `end`, when given, stops it at the bottom of
+# that element instead, for a piece that should be shown whole or that has a
+# sentence under it which must not be sliced. `viewport` sets the width the page is
+# laid out at - it is a responsive page, so this chooses which layout is shown -
+# and `zoom` is the browser's own zoom, for type that would be too small to read
+# on a card. `prepare` runs in the page first, for a state worth showing.
 # --------------------------------------------------------------------------
-
-def oklch(lightness_pct: float, chroma: float, hue_deg: float) -> tuple[int, int, int]:
-    """Convert an oklch() triple to an 8-bit sRGB tuple, clipped to gamut."""
-    L = lightness_pct / 100.0
-    h = math.radians(hue_deg)
-    a = chroma * math.cos(h)
-    b = chroma * math.sin(h)
-
-    l_ = L + 0.3963377774 * a + 0.2158037573 * b
-    m_ = L - 0.1055613458 * a - 0.0638541728 * b
-    s_ = L - 0.0894841775 * a - 1.2914855480 * b
-    l, m, s = l_ ** 3, m_ ** 3, s_ ** 3
-
-    lin = (
-        +4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
-        -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
-        -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s,
-    )
-
-    def encode(u: float) -> int:
-        u = min(1.0, max(0.0, u))
-        srgb = 12.92 * u if u <= 0.0031308 else 1.055 * (u ** (1 / 2.4)) - 0.055
-        return int(round(min(1.0, max(0.0, srgb)) * 255))
-
-    return tuple(encode(c) for c in lin)
-
-
-# Light theme, verbatim from tokens.css. The card is always light: see note 2 above.
-PAPER    = oklch(97,   0.011, 75)
-INK      = oklch(21,   0.014, 55)
-INK_2    = oklch(15,   0.012, 50)
-NEUTRAL  = oklch(45,   0.014, 65)
-RULE     = oklch(80,   0.015, 70)
-RULE_STR = oklch(70,   0.018, 65)
-ACCENT   = oklch(37,   0.128, 32)
-
-
-# --------------------------------------------------------------------------
-# Type. The site builds hierarchy from small-caps and letter-spacing rather than
-# from size and colour, so the card has to do the same or it stops looking related.
-# Pillow has neither, so both are drawn by hand.
-# --------------------------------------------------------------------------
-
-FONT_DIR = pathlib.Path("C:/Windows/Fonts")
-
-
-def font(name: str, size: int) -> ImageFont.FreeTypeFont:
-    for candidate in (FONT_DIR / name, pathlib.Path("/Library/Fonts") / name, pathlib.Path(name)):
-        try:
-            return ImageFont.truetype(str(candidate), size)
-        except OSError:
-            continue
-    raise SystemExit(f"font not found: {name}")
-
-
-REGULAR, BOLD, ITALIC = "georgia.ttf", "georgiab.ttf", "georgiai.ttf"
-
-
-def text_width(draw: ImageDraw.ImageDraw, s: str, f, tracking: float = 0.0) -> float:
-    if not tracking:
-        return draw.textlength(s, font=f)
-    return sum(draw.textlength(ch, font=f) for ch in s) + tracking * max(0, len(s) - 1)
-
-
-def draw_tracked(draw, xy, s: str, f, fill, tracking: float = 0.0) -> float:
-    """Draw with manual letter-spacing. Returns the advance width."""
-    x, y = xy
-    if not tracking:
-        draw.text((x, y), s, font=f, fill=fill)
-        return draw.textlength(s, font=f)
-    start = x
-    for ch in s:
-        draw.text((x, y), ch, font=f, fill=fill)
-        x += draw.textlength(ch, font=f) + tracking
-    return x - start - tracking
-
-
-def wrap(draw, s: str, f, max_w: float) -> list[str]:
-    words, lines, line = s.split(), [], ""
-    for w in words:
-        trial = f"{line} {w}".strip()
-        if draw.textlength(trial, font=f) <= max_w or not line:
-            line = trial
-        else:
-            lines.append(line)
-            line = w
-    if line:
-        lines.append(line)
-    return lines
-
-
-# --------------------------------------------------------------------------
-# The card. One chassis, three sets of words: a masthead nameplate, a double rule,
-# a small-caps standfirst in the rust accent, the standing text, and a footer row
-# closed by a hairline - the same devices the page itself is built from.
-# --------------------------------------------------------------------------
-
-def build(headline: str, standfirst: str, body: str, foot_left: str,
-          kicker: str | None = None, headline_size: int = 92) -> Image.Image:
-    img = Image.new("RGB", (WIDTH, HEIGHT), PAPER)
-    d = ImageDraw.Draw(img)
-
-    f_kicker = font(REGULAR, 22)
-    f_head = font(BOLD, headline_size)
-    f_stand = font(REGULAR, 25)
-    f_body = font(REGULAR, 33)
-    f_foot = font(REGULAR, 22)
-
-    inner = WIDTH - 2 * MARGIN
-    y = MARGIN
-
-    if kicker:
-        draw_tracked(d, (MARGIN, y), kicker.upper(), f_kicker, NEUTRAL, tracking=3.2)
-        y += 46
-
-    # Nameplate.
-    d.text((MARGIN, y), headline, font=f_head, fill=INK_2)
-    y += headline_size + 26
-
-    # The double rule under the masthead - .mast-rule, in two weights.
-    d.line([(MARGIN, y), (WIDTH - MARGIN, y)], fill=RULE_STR, width=3)
-    d.line([(MARGIN, y + 7), (WIDTH - MARGIN, y + 7)], fill=RULE, width=1)
-    y += 40
-
-    # Standfirst: small-caps, tracked, rust. The one pop of colour on the card.
-    draw_tracked(d, (MARGIN, y), standfirst.upper(), f_stand, ACCENT, tracking=3.6)
-    y += 58
-
-    for line in wrap(d, body, f_body, inner):
-        d.text((MARGIN, y), line, font=f_body, fill=INK)
-        y += 48
-
-    # Footer, pinned to the base so every card closes on the same line.
-    fy = HEIGHT - MARGIN - 30
-    d.line([(MARGIN, fy - 26), (WIDTH - MARGIN, fy - 26)], fill=RULE, width=1)
-    draw_tracked(d, (MARGIN, fy), foot_left.upper(), f_foot, NEUTRAL, tracking=3.0)
-
-    right = "ERBIL, IRAQ"
-    rw = text_width(d, right.upper(), f_foot, tracking=3.0)
-    draw_tracked(d, (WIDTH - MARGIN - rw, fy), right, f_foot, NEUTRAL, tracking=3.0)
-
-    return img
-
 
 CARDS = {
-    "card-home-v1.png": dict(
-        headline="Mohammed Bajalan",
-        standfirst="IT & Business Intelligence Lead",
-        body="Nineteen years across networks, SAP and data. I build and run the data "
-             "platforms behind sales and distribution.",
-        foot_left="mbajalan.com",
+    "card-home-v2.png": dict(
+        headline="Mohammed<br>Bajalan",
+        headline_px=68,
+        standfirst="IT &amp; Business Intelligence Lead",
+        body="Nineteen years across networks, SAP and data. I build and run the data platforms "
+             "behind sales and distribution.",
+        foot="mbajalan.com",
+        page="/demo/sales/",       # the front page is prose; its card shows the work it points to
+        viewport=1128,
+        start="section[aria-labelledby='trend-h']",
+        end="[data-trend] svg",    # the chart and its month labels; the legend would be cut in half
+        zoom=1.25,
     ),
-    "card-demo-v1.png": dict(
+    "card-demo-v2.png": dict(
         kicker="Mohammed Bajalan",
-        headline="Sales & distribution",
-        headline_size=80,
-        standfirst="Demo dashboard — synthetic data",
-        body="KPI tiles, monthly trend, top movers and outlet coverage. No chart "
-             "library, no build step, no external requests.",
-        foot_left="mbajalan.com/demo/sales",
+        headline="Sales &amp;<br>distribution",
+        headline_px=70,
+        standfirst="Demo &mdash; synthetic data",       # the page's own banner label, word for word
+        body="No chart library, no build step, no external requests.",
+        foot="mbajalan.com/demo/sales",
+        page="/demo/sales/",
+        viewport=1128,
+        start=".kpi-grid",
     ),
-    "card-margin-v1.png": dict(
+    "card-margin-v2.png": dict(
         kicker="Mohammed Bajalan",
-        headline="Margin & mix",
-        headline_size=84,
-        standfirst="Demo what-if — synthetic data",
-        body="Push volume on one product and watch the top line and the bottom "
-             "line move in different directions. The verdict is a sentence.",
-        foot_left="mbajalan.com/demo/margin",
+        headline="Margin<br>&amp; mix",
+        headline_px=78,
+        standfirst="Demo what-if &mdash; synthetic data",
+        body="Push volume on one product and read the verdict on gross profit.",
+        foot="mbajalan.com/demo/margin",
+        page="/demo/margin/",
+        viewport=700,              # under 40rem of dashboard the product list sits above the slider
+        start="section[aria-labelledby='push-h']",
+        end="section[aria-labelledby='push-h']",
+        zoom=1.04,                 # 630px of panel fills the frame's width less its two margins
+        # A twenty per cent push on the default product: revenue up, profit down.
+        prepare="""() => { const r = document.querySelector('[data-push]');
+                           r.value = 20; r.dispatchEvent(new Event('input', { bubbles: true })); }""",
     ),
-    "card-kibsu-v1.png": dict(
+    "card-kibsu-v2.png": dict(
         kicker="Mohammed Bajalan",
         headline="kibsu",
-        standfirst="Open source — Python, no dependencies, MIT",
-        body="Reads the instructions you have written for coding agents and reports "
-             "which of them anyone could actually verify were followed.",
-        foot_left="mbajalan.com/kibsu",
+        headline_px=92,
+        standfirst="Open source &mdash; Python, no dependencies, MIT",
+        body="Reads the instructions written for coding agents and reports which could actually be verified.",
+        foot="mbajalan.com/kibsu",
+        page="/kibsu/",
+        viewport=1128,
+        start="pre.cmd",
+        # Stops under the output. The note that follows it is prose, and a card edge
+        # through the middle of a sentence reads as a mistake.
+        end="pre.output",
+        zoom=1.15,                 # the terminal block is 12px type; too small to read at 1:1
     ),
 }
 
 
+# --------------------------------------------------------------------------
+# The card itself: one HTML page, 1200 x 630, styled from the site's tokens.
+# The site builds hierarchy from small capitals and letter-spacing rather than from
+# size and colour, so the card does the same or it stops looking related.
+# --------------------------------------------------------------------------
+
+CARD_HTML = """<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<base href="{base}/">
+<link rel="stylesheet" href="/tokens.css">
+<style>
+  html {{ color-scheme: light; }}
+  * {{ box-sizing: border-box; }}
+  body {{
+    margin: 0; width: {w}px; height: {h}px; overflow: hidden; position: relative;
+    background: var(--color-paper-2); color: var(--color-ink);
+    font-family: var(--font-body); -webkit-font-smoothing: antialiased;
+  }}
+  .words {{
+    position: absolute; left: 64px; top: {top}px; bottom: 60px; width: {col}px;
+    display: flex; flex-direction: column;
+  }}
+  .small {{
+    margin: 0; font-size: 17px; line-height: 1.45; letter-spacing: 0.17em;
+    text-transform: uppercase; color: var(--color-neutral);
+  }}
+  .kicker {{ margin-bottom: 18px; }}
+  h1 {{
+    margin: 0; font-family: var(--font-display); font-weight: 600;
+    font-size: {headline_px}px; line-height: 0.98; letter-spacing: -0.018em;
+    color: var(--color-ink-2);
+  }}
+  /* .mast-rule, in its two weights */
+  .rule {{
+    height: 8px; margin: 24px 0 22px; border: 0;
+    border-top: 3px solid var(--color-rule-strong);
+    border-bottom: 1px solid var(--color-rule);
+  }}
+  .standfirst {{ color: var(--color-accent); text-wrap: balance; }}
+  .body {{ margin: 16px 0 0; font-size: 25px; line-height: 1.32; }}
+  .foot {{
+    margin-top: auto; padding-top: 16px;
+    border-top: 1px solid var(--color-rule-strong);
+  }}
+  /* The sheet. Lighter than the card, the way the page is lighter than its footer
+     band; a hairline, not a shadow - the house rule. */
+  .sheet {{
+    position: absolute; left: {fl}px; top: {ft}px; right: 0; bottom: 0; overflow: hidden;
+    background: var(--color-paper);
+    border-top: 1px solid var(--color-rule-strong);
+    border-left: 1px solid var(--color-rule-strong);
+    border-top-left-radius: var(--radius-sm);
+    padding: {pad}px 0 0 {pad}px;
+  }}
+  .sheet img {{ display: block; width: {iw}px; height: {ih}px; max-width: none; }}
+</style>
+</head>
+<body>
+  <div class="words">
+    {kicker}
+    <h1>{headline}</h1>
+    <hr class="rule">
+    <p class="small standfirst">{standfirst}</p>
+    <p class="body">{body}</p>
+    <p class="small foot">{foot}</p>
+  </div>
+  <div class="sheet"><img alt="" src="data:image/png;base64,{figure}"></div>
+</body>
+</html>
+"""
+
+
+class _Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *args):       # the build log is the card list, not the requests
+        pass
+
+
+def serve() -> tuple[http.server.ThreadingHTTPServer, str]:
+    """The repo, on a free local port: the pages load their own styles, scripts and typeface."""
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(_Quiet, directory=str(ROOT)))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv, f"http://127.0.0.1:{srv.server_address[1]}"
+
+
+# Drawn in software, on one thread. With the graphics card in the loop a chart scaled
+# by the browser's zoom came out a shade different in a few dozen pixels from one run to
+# the next - nothing an eye could find, but enough to make every rebuild look like a
+# change. Software rendering gives the same bytes every time.
+STEADY = ["--disable-gpu", "--num-raster-threads=1"]
+
+
+def launch(pw):
+    for channel in ("msedge", "chrome", None):
+        options = dict(headless=True, args=STEADY)
+        if channel:
+            options["channel"] = channel
+        try:
+            return pw.chromium.launch(**options)
+        except Exception:
+            continue
+    raise SystemExit("no Chromium to drive: install Edge or Chrome, or run  playwright install chromium")
+
+
+# True once the site's typeface has actually arrived. Asked of the loaded faces, not of
+# fonts.check(): that answers "yes" for a family the page never declared.
+TYPEFACE_IN = """() => [...document.fonts].some(
+    f => f.family.replace(/["']/g, '') === 'Newsreader' && f.status === 'loaded')"""
+
+
+def settle(page) -> None:
+    """Typeface in, scripts done, nothing mid-animation."""
+    # fonts.ready on its own is not enough: it resolves at once when the typeface has not
+    # *started* loading yet, and a picture taken in that moment is set in the stand-in face.
+    try:
+        page.wait_for_function(TYPEFACE_IN, timeout=15000)
+    except Exception:
+        raise SystemExit("the typeface did not load; the card would be set in the fallback face")
+    page.evaluate("document.fonts.ready")
+    page.wait_for_function("!document.documentElement.classList.contains('is-loading')")
+    page.wait_for_timeout(250)
+
+
+def figure(browser, base: str, spec: dict) -> tuple[bytes, int, int]:
+    """Open the real page and cut the picture out of it. Returns PNG bytes and its size on the card."""
+    zoom = spec.get("zoom", 1)
+    ctx = browser.new_context(
+        viewport={"width": spec["viewport"], "height": 2400},
+        device_scale_factor=zoom,           # the browser's zoom: more pixels, not stretched ones
+        reduced_motion="reduce",            # the finished page, not a frame of its entrance
+        color_scheme="light",
+    )
+    page = ctx.new_page()
+    page.goto(base + spec["page"], wait_until="load")
+    settle(page)
+    if spec.get("prepare"):
+        page.evaluate(spec["prepare"])
+        page.wait_for_timeout(250)
+
+    box = page.evaluate(
+        """([a, b]) => { const s = document.querySelector(a), e = b ? document.querySelector(b) : null;
+                         if (!s || (b && !e)) return null;
+                         const r = s.getBoundingClientRect(), doc = document.documentElement;
+                         return { x: r.left + scrollX, y: r.top + scrollY,
+                                  stop: e ? e.getBoundingClientRect().bottom + scrollY : null,
+                                  docW: doc.scrollWidth, docH: doc.scrollHeight }; }""",
+        [spec["start"], spec.get("end")])
+    if box is None:
+        raise SystemExit(f"{spec['page']}: `start` or `end` matches nothing - the page changed; fix the card")
+
+    # In page pixels: enough to fill the frame, never past `end`, never more than the page has.
+    w = min(VIEW_W / zoom, box["docW"] - box["x"])
+    h = min(VIEW_H / zoom, (box["stop"] or box["docH"]) - box["y"])
+    if box["y"] + h > 2400:
+        raise SystemExit(f"{spec['page']}: the cut runs past the window the page was rendered in")
+    # Snapped outward to whole device pixels: a border that lands on the edge of the cut
+    # (the bottom rule of a panel shown whole) is otherwise rounded away.
+    x0, y0 = math.floor(box["x"] * zoom) / zoom, math.floor(box["y"] * zoom) / zoom
+    x1, y1 = math.ceil((box["x"] + w) * zoom) / zoom, math.ceil((box["y"] + h) * zoom) / zoom
+    png = page.screenshot(clip={"x": x0, "y": y0, "width": x1 - x0, "height": y1 - y0})
+    ctx.close()
+    # The size it came out at, read from the file: the card shows it pixel for pixel.
+    return png, int.from_bytes(png[16:20], "big"), int.from_bytes(png[20:24], "big")
+
+
+def card(browser, base: str, spec: dict, fig: tuple[bytes, int, int]) -> bytes:
+    png, iw, ih = fig
+    kicker = f'<p class="small kicker">{spec["kicker"]}</p>' if spec.get("kicker") else ""
+    doc = CARD_HTML.format(
+        base=base, w=WIDTH, h=HEIGHT, fl=FRAME_LEFT, ft=FRAME_TOP, pad=PAD, iw=iw, ih=ih,
+        top=FRAME_TOP if kicker else FRAME_TOP + 6, col=FRAME_LEFT - 64 - 44,
+        kicker=kicker, headline=spec["headline"], headline_px=spec["headline_px"],
+        standfirst=spec["standfirst"], body=spec["body"], foot=html.escape(spec["foot"]),
+        figure=base64.b64encode(png).decode("ascii"),
+    )
+    ctx = browser.new_context(viewport={"width": WIDTH, "height": HEIGHT},
+                              device_scale_factor=1, color_scheme="light")
+    page = ctx.new_page()
+    page.goto(base + "/tokens.css", wait_until="commit")   # an origin, so the typeface is same-origin
+    page.set_content(doc, wait_until="load")
+    settle(page)
+    fit = page.evaluate(
+        """() => { const w = document.querySelector('.words'), col = w.getBoundingClientRect(),
+                         f = w.querySelector('.foot').getBoundingClientRect(),
+                         b = w.querySelector('.body').getBoundingClientRect();
+                   // Too tall shows two ways: the foot is pushed out of the bottom of the column,
+                   // or the body has closed the gap that keeps it apart from the foot.
+                   return { wide: Math.ceil(w.scrollWidth - w.clientWidth),
+                            tall: Math.ceil(Math.max(f.bottom - col.bottom, b.bottom + 12 - f.top)) }; }""")
+    if fit["wide"] > 0:
+        raise SystemExit(f"{spec['foot']}: the headline is {fit['wide']}px wider than its column - lower headline_px")
+    if fit["tall"] > 0:
+        raise SystemExit(f"{spec['foot']}: the words are {fit['tall']}px too tall for their column - shorten the body")
+    out = page.screenshot(clip={"x": 0, "y": 0, "width": WIDTH, "height": HEIGHT})
+    ctx.close()
+    return out
+
+
+def slim(png: bytes) -> bytes:
+    """Under the ceiling as rendered, a card is left alone. Over it, and with Pillow to hand, it
+    goes down to a 256-colour palette - flat colour and type survive that without a mark."""
+    if len(png) / 1024 < CEILING_KB:
+        return png
+    try:
+        from PIL import Image
+    except ImportError:
+        return png
+    img = Image.open(io.BytesIO(png)).convert("RGB").quantize(
+        colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    buf = io.BytesIO()
+    img.save(buf, "PNG", optimize=True)
+    return buf.getvalue()
+
+
 def main() -> None:
-    for name, spec in CARDS.items():
-        out = HERE / name
-        build(**spec).save(out, "PNG", optimize=True)
-        kb = out.stat().st_size / 1024
-        # WhatsApp degrades well below its documented cap; 300 KB is the real ceiling.
-        flag = "" if kb < 300 else "   <-- OVER 300 KB, WhatsApp will drop it"
-        print(f"{name:22} {WIDTH}x{HEIGHT}  {kb:6.1f} KB{flag}")
+    srv, base = serve()
+    try:
+        with sync_playwright() as pw:
+            browser = launch(pw)
+            for name, spec in CARDS.items():
+                png = slim(card(browser, base, spec, figure(browser, base, spec)))
+                (HERE / name).write_bytes(png)
+                kb = len(png) / 1024
+                flag = "" if kb < CEILING_KB else f"   <-- OVER {CEILING_KB} KB, WhatsApp will drop it"
+                print(f"{name:22} {WIDTH}x{HEIGHT}  {kb:6.1f} KB{flag}")
+            browser.close()
+    finally:
+        srv.shutdown()
 
 
 if __name__ == "__main__":
