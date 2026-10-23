@@ -411,6 +411,34 @@ pre.output {
   white-space: pre;
 }
 
+/* The report block keeps every line exactly as the tool printed it, one element per line. A
+   line too long for the column wraps instead of running out of sight, and the wrapped part hangs
+   under the finding it belongs to (32 characters in); on a phone it hangs under the mark. The
+   two rules are only dashes, so they stop at the edge instead of wrapping. */
+pre.output.wraps {
+  white-space: normal;
+}
+
+pre.output.wraps .ln {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding-inline-start: 32ch;
+  text-indent: -32ch;
+}
+
+pre.output.wraps .ln.rule {
+  white-space: pre;
+  overflow: hidden;
+}
+
+@media (max-width: 40rem) {
+  pre.output.wraps .ln {
+    padding-inline-start: 5ch;
+    text-indent: -5ch;
+  }
+}
+
 /* ==========================================================================
    Ft1 · Mast-headed footer (reduced — domain + year only)
    ========================================================================== */

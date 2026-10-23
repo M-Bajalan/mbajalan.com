@@ -8,8 +8,9 @@ framework, and no third-party network requests — one self-hosted typeface (New
 | Path | What it is |
 |---|---|
 | `/` | The porch — who I am and what I build |
-| `/kibsu/` | [kibsu](https://github.com/M-Bajalan/kibsu), the one public tool |
+| `/kibsu/` | [kibsu](https://github.com/M-Bajalan/kibsu), my open-source tool |
 | `/demo/sales/` | A sales-and-distribution dashboard built on entirely synthetic data |
+| `/demo/margin/` | A what-if on the same invented numbers: push volume, read the verdict on gross profit |
 
 ## Layout
 
@@ -17,10 +18,16 @@ framework, and no third-party network requests — one self-hosted typeface (New
 tokens.css              design tokens — colour, type, spacing, motion
 styles.css              the porch
 site.js                 theme toggle
+fonts/                  Newsreader, self-hosted, with its licence
 demo/dashboard.css      dashboard-only styles, loaded only under /demo/
-demo/charts.js          hand-rolled SVG charts, no library
-demo/build_sales_data.py  generates demo/sales-data.js
-demo/sales-data.js      GENERATED — do not hand-edit
+demo/views.css, views.js    the executive / analyst / phone views
+demo/motion.css, motion.js  the entrance, off under reduced motion
+demo/terminal.css       the third theme, demo pages only
+demo/charts.js          the sales page: hand-rolled SVG charts, no library
+demo/margin.css, margin.js  the margin page
+demo/build_sales_data.py  generates demo/sales-data.js and demo/margin-data.js
+demo/*-data.js          GENERATED — do not hand-edit
+og/build_card.py        builds the link-preview cards from the pages themselves
 ```
 
 ## Themes
@@ -30,6 +37,7 @@ one line and cannot drift apart. Which half is used is decided by `color-scheme`
 
 - no `data-theme` attribute → follows the operating system
 - `data-theme="light"` / `data-theme="dark"` → pinned by the reader
+- `data-theme="terminal"` → a third set of tokens, offered only on the demo pages
 
 The toggle only ever adds, changes or removes that one attribute. A one-line blocking snippet in
 each page's `<head>` applies a stored choice before first paint, so nobody gets a white flash.
@@ -40,9 +48,9 @@ Contrast, sRGB gamut and colour-vision-deficiency separation were measured rathe
 before the palette was written. Status is never encoded by colour alone — every one is a word, a
 dot shape and a colour.
 
-## The demo dashboard
+## The demo dashboards
 
-**All of its data is synthetic.** The products, trading companies and regions are invented and the
+**All of their data is synthetic.** The products, trading companies and regions are invented and the
 figures are generated. Nothing in it comes from any employer, customer or distributor.
 
 The KPI tiles, the chart, the movers list and the coverage table are all views of one generated
@@ -53,7 +61,17 @@ against it. To regenerate:
 python demo/build_sales_data.py
 ```
 
-It is seeded, so the output is byte-identical every run and the committed file does not churn.
+It is seeded, so the output is byte-identical every run and the committed files do not churn.
+
+## Link-preview cards
+
+Each page's preview card is cut from the page itself by a browser: the words on the left, a piece
+of the real page on the right. Rebuilding needs Playwright for Python and Edge or Chrome (the site
+itself still needs nothing):
+
+```
+python og/build_card.py
+```
 
 ## Preview locally
 

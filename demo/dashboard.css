@@ -339,6 +339,14 @@ html.is-loading body > * {
   outline-offset: -2px;
 }
 
+/* The selected button is filled with the accent, which is also the focus colour, so its ring
+   was drawn in its own colour and could not be seen. On the fill, the ring is paper, set in
+   from the edge so the fill shows round it and it reads as a ring, not a smaller button. */
+.seg button.is-on:focus-visible {
+  outline-color: var(--color-paper);
+  outline-offset: -5px;
+}
+
 /* ---------------------------------------------------------- trend chart */
 
 .chart-host {

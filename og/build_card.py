@@ -3,8 +3,9 @@ Builds the social share cards (og:image) for mbajalan.com - from the pages thems
 
 Each card is a nameplate on the left and, on the right, a piece of the real page: the
 tiles and the chart, the slider and its verdict, the tool's own output. Nothing on the
-right is drawn for the card. A browser opens the page, the script cuts a rectangle out
-of what it rendered, and that rectangle is the picture. If the page changes, running
+right is drawn for the card, except one line of label where the picture would otherwise
+not say what it is. A browser opens the page, the script cuts a rectangle out of what it
+rendered, and that rectangle is the picture. If the page changes, running
 this again changes the card; a card that shows a dashboard the site does not have is
 not possible.
 
@@ -20,16 +21,16 @@ Three things about og:image that decide the rest:
      light theme, always, on a ground of its own.
   3. Facebook caches by URL essentially forever. The output filenames carry a version
      suffix so a new card can bust the cache by changing the URL, which is the only
-     mechanism that reliably works. This is v2. v1 was type only, drawn in Georgia;
-     its four files stay in this folder, so a preview cached against the old address
-     still finds its picture.
+     mechanism that reliably works, and a card's number goes up whenever its picture
+     changes. v1 was type only, drawn in Georgia. Old files stay in this folder, so a
+     preview cached against an old address still finds its picture.
 
 Needs:  Playwright for Python (python -m pip install playwright) and a Chromium to
         drive - Edge or Chrome if one is installed, otherwise `playwright install
         chromium`. Pillow is optional: with it, a card over the size ceiling is reduced
         to a 256-colour palette instead of merely being reported.
 Run:    python og/build_card.py            (from anywhere; it serves the repo itself)
-Out:    og/card-home-v2.png, og/card-demo-v2.png, og/card-margin-v2.png, og/card-kibsu-v2.png
+Out:    og/card-home-v3.png, og/card-demo-v2.png, og/card-margin-v2.png, og/card-kibsu-v3.png
 """
 
 from __future__ import annotations
@@ -61,6 +62,7 @@ FRAME_LEFT, FRAME_TOP = 500, 78
 PAD = 22                           # the sheet's own margin, between its edge and the piece
 VIEW_W = WIDTH - FRAME_LEFT - 1 - PAD     # room for the piece: frame, less hairline and margin
 VIEW_H = HEIGHT - FRAME_TOP - 1 - PAD
+LABEL_H = 37                       # a label line above the piece: 25px of type and a 12px gap
 
 
 # --------------------------------------------------------------------------
@@ -72,11 +74,12 @@ VIEW_H = HEIGHT - FRAME_TOP - 1 - PAD
 # sentence under it which must not be sliced. `viewport` sets the width the page is
 # laid out at - it is a responsive page, so this chooses which layout is shown -
 # and `zoom` is the browser's own zoom, for type that would be too small to read
-# on a card. `prepare` runs in the page first, for a state worth showing.
+# on a card. `prepare` runs in the page first, for a state worth showing. `label`
+# puts one line above the picture, for a picture that would not say what it is.
 # --------------------------------------------------------------------------
 
 CARDS = {
-    "card-home-v2.png": dict(
+    "card-home-v3.png": dict(
         headline="Mohammed<br>Bajalan",
         headline_px=68,
         standfirst="IT &amp; Business Intelligence Lead",
@@ -87,7 +90,10 @@ CARDS = {
         viewport=1128,
         start="section[aria-labelledby='trend-h']",
         end="[data-trend] svg",    # the chart and its month labels; the legend would be cut in half
-        zoom=1.25,
+        zoom=1.17,                 # the whole chart, under its label
+        # Under his name, a dollar chart with no word of where it comes from reads as real
+        # figures. The other cards say it in their standfirst; this one says it on the picture.
+        label="Demo dashboard &mdash; synthetic data",
     ),
     "card-demo-v2.png": dict(
         kicker="Mohammed Bajalan",
@@ -116,7 +122,7 @@ CARDS = {
         prepare="""() => { const r = document.querySelector('[data-push]');
                            r.value = 20; r.dispatchEvent(new Event('input', { bubbles: true })); }""",
     ),
-    "card-kibsu-v2.png": dict(
+    "card-kibsu-v3.png": dict(
         kicker="Mohammed Bajalan",
         headline="kibsu",
         headline_px=92,
@@ -191,6 +197,7 @@ CARD_HTML = """<!DOCTYPE html>
     padding: {pad}px 0 0 {pad}px;
   }}
   .sheet img {{ display: block; width: {iw}px; height: {ih}px; max-width: none; }}
+  .sheet .label {{ margin: 0 0 12px; line-height: 25px; }}
 </style>
 </head>
 <body>
@@ -202,7 +209,7 @@ CARD_HTML = """<!DOCTYPE html>
     <p class="body">{body}</p>
     <p class="small foot">{foot}</p>
   </div>
-  <div class="sheet"><img alt="" src="data:image/png;base64,{figure}"></div>
+  <div class="sheet">{label}<img alt="" src="data:image/png;base64,{figure}"></div>
 </body>
 </html>
 """
@@ -287,7 +294,8 @@ def figure(browser, base: str, spec: dict) -> tuple[bytes, int, int]:
 
     # In page pixels: enough to fill the frame, never past `end`, never more than the page has.
     w = min(VIEW_W / zoom, box["docW"] - box["x"])
-    h = min(VIEW_H / zoom, (box["stop"] or box["docH"]) - box["y"])
+    room = VIEW_H - (LABEL_H if spec.get("label") else 0)
+    h = min(room / zoom, (box["stop"] or box["docH"]) - box["y"])
     if box["y"] + h > 2400:
         raise SystemExit(f"{spec['page']}: the cut runs past the window the page was rendered in")
     # Snapped outward to whole device pixels: a border that lands on the edge of the cut
@@ -303,10 +311,11 @@ def figure(browser, base: str, spec: dict) -> tuple[bytes, int, int]:
 def card(browser, base: str, spec: dict, fig: tuple[bytes, int, int]) -> bytes:
     png, iw, ih = fig
     kicker = f'<p class="small kicker">{spec["kicker"]}</p>' if spec.get("kicker") else ""
+    label = f'<p class="small standfirst label">{spec["label"]}</p>' if spec.get("label") else ""
     doc = CARD_HTML.format(
         base=base, w=WIDTH, h=HEIGHT, fl=FRAME_LEFT, ft=FRAME_TOP, pad=PAD, iw=iw, ih=ih,
         top=FRAME_TOP if kicker else FRAME_TOP + 6, col=FRAME_LEFT - 64 - 44,
-        kicker=kicker, headline=spec["headline"], headline_px=spec["headline_px"],
+        kicker=kicker, label=label, headline=spec["headline"], headline_px=spec["headline_px"],
         standfirst=spec["standfirst"], body=spec["body"], foot=html.escape(spec["foot"]),
         figure=base64.b64encode(png).decode("ascii"),
     )
