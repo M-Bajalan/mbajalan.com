@@ -183,7 +183,13 @@
     host.hidden = false;
   }
 
-  /* -------------------------------------------------------- exec flag
+  /* -------------------------------------------------------- the flag
+   * One sentence under the tiles, in every view: the coverage tile reads
+   * steady, and this says what the steady average is hiding. It began as an
+   * executive-view extra (hence the class name), but the point it makes is
+   * the one the whole page is built to show, so it is no longer hidden from
+   * anyone.
+   *
    * Mirrors charts.js's signal()/SIGNAL_SHAPE -- that pair lives inside
    * charts.js's own IIFE, and reaching into another script's closure for
    * four lines would cost more than duplicating them.
@@ -197,6 +203,14 @@
   }
 
   var SIGNAL_SHAPE = { good: 'is-filled', flat: 'is-half', bad: 'is-open' };
+
+  /* Signed points, written the way charts.js writes them: a true minus, and
+     no sign on a change that rounds to zero. */
+  function pp(v) {
+    var digits = Math.abs(v).toFixed(1);
+    if (parseFloat(digits) === 0) return '0.0 pp';
+    return (v > 0 ? '+' : '\u2212') + digits + ' pp';
+  }
 
   function buildExecFlag() {
     var D = window.DEMO_SALES;
@@ -217,6 +231,14 @@
     flag.appendChild(h('p', 'kpi-label', 'One thing to look at'));
 
     var p = h('p', 'exec-flag-text');
+    // The half the tile cannot say: when the total reads steady, say so
+    // first, so the decline reads as what the average hides. Same 1pp band
+    // as the table's total row, which calls this same figure steady.
+    var total = D.coverageTotal;
+    if (total && sigFor(total.deltaPp, 1) === 'flat' && sig === 'bad') {
+      p.appendChild(document.createTextNode(
+        'Coverage reads steady at ' + pp(total.deltaPp) + '. Underneath it, '));
+    }
     var mark = h('span', 'delta-mark ' + SIGNAL_SHAPE[sig]);
     mark.setAttribute('aria-hidden', 'true');
     p.appendChild(mark);

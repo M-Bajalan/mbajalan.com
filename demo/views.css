@@ -9,8 +9,9 @@
 
    Executive and phone are both READS of the same DOM, not second layouts:
    - Executive hides the narrative and the drill-down panels and turns the
-     KPI tiles up, then adds one sentence (.exec-flag) pointing at the row
-     most worth a call. Nothing is removed from the page, so the charts and
+     KPI tiles up. The sentence under the tiles (.exec-flag) pointing at the
+     row most worth a call started here and is now in every view. Nothing is
+     removed from the page, so the charts and
      the drill-down wiring behind the hidden panels keep running — switching
      back to analyst costs nothing.
    - Phone does not re-lay the page out for a small screen; it constrains
@@ -100,13 +101,8 @@ html[data-view="executive"] .kpi-value {
   }
 }
 
-.exec-flag {
-  display: none;
-}
-
-html[data-view="executive"] .exec-flag {
-  display: block;
-}
+/* .exec-flag, the sentence under the tiles, used to show in this view only.
+   It shows in every view now: it is the point the page exists to make. */
 
 .exec-flag-text {
   margin: var(--space-2xs) 0 0;
