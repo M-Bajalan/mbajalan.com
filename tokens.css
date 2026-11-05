@@ -27,16 +27,24 @@
    ========================================================================== */
 
 /* The one served typeface. Variable: optical size 6-72 (the masthead and the
-   body text get different drawings from one file) and weights 400 600. Latin
-   subset only -- the site is written in English. swap: text paints in the
-   fallback serif at once and re-flows into Newsreader when the file lands. */
+   body text get different drawings from one file) and weight, used at 400
+   and 600. The file is cut to what the site needs: weights 400-800 (the
+   light half is gone; the heavy end stays because shortening the axis from
+   the top shifted glyph edges by fractions of a pixel) and the characters
+   the pages use: every keyboard character, the marks they set (curly quotes,
+   em dash, true minus, multiplication sign, middle dot, degree) and a few
+   spares (en dash, left quote, ellipsis, no-break space, plus-minus,
+   copyright). 64 KB, down from 132 KB, and pixel-identical to the full file.
+   unicode-range lists exactly what the file holds; a character outside it
+   is drawn by the stand-in below. swap: text paints in the fallback serif at
+   once and re-flows into Newsreader when the file lands. */
 @font-face {
   font-family: "Newsreader";
   font-style: normal;
   font-weight: 400 600;
   font-display: swap;
   src: url("/fonts/newsreader-latin.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  unicode-range: U+0020-007E, U+00A0, U+00A9, U+00B0-00B1, U+00B7, U+00D7, U+2013-2014, U+2018-2019, U+201C-201D, U+2026, U+2212;
 }
 
 /* What the reader sees for the moment before Newsreader lands, sized to take

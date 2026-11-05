@@ -167,6 +167,16 @@ html.is-loading body > * {
   flex-basis: 100%;
 }
 
+/* Only rendered with JavaScript off, when every figure below is missing.
+   Its own row, and in ink rather than grey, because it explains why the
+   page under it is empty. With JavaScript on it takes no space at all. */
+.demo-banner noscript {               /* size and leading set on the box too, or its lines take the body's spacing */
+  flex-basis: 100%;
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+}
+.demo-banner .demo-noscript { color: var(--color-ink-2); }
+
 /* ------------------------------------------------------ signal encoding
    One place decides what good, steady and declining look like. Colour is
    the fast-scan layer; the WORD and the SHAPE carry the meaning, so nothing
@@ -486,6 +496,52 @@ html.is-loading body > * {
   min-width: 0;
 }
 
+/* On a phone the coverage and product-mix tables are wider than the
+   screen, and the column cut off at the edge read as the last one. Now the
+   edge a table continues past fades out, and the fade follows the scroll:
+   it leaves the right edge once the last column is in view and appears on
+   the left once there is something to go back to.
+   Two fade images, one per edge, each 2rem longer than the box. Sliding an
+   image 2rem pushes its clear end out of the box, which turns that edge's
+   fade off. The scroll position drives the sliding.
+   The mask is set by the animation, not by the rule, so it exists only
+   while the table can scroll. A table that fits has an inactive scroll
+   timeline and gets no mask at all, which matters: any mask, even a fully
+   opaque one, puts the table in a layer of its own, and on a desktop screen
+   its text then loses the colour-fringed smoothing the rest of the page has.
+   The fade is tied to the reader's own scrolling, not to time, so it stays
+   on under reduced motion: the duration below outranks the 0ms that
+   styles.css gives every animation then, which would freeze it on its last
+   frame. Browsers without scroll-linked animation keep the plain scrolling
+   table. Screen only, because in print a fade would hide a column. */
+@keyframes table-edges {
+  0% {
+    mask-image: linear-gradient(to right, transparent, #000 2rem),
+                linear-gradient(to left, transparent, #000 2rem);
+    mask-position: -2rem 0, -2rem 0;   /* left fade off, right fade on */
+  }
+  8%   { mask-position: 0 0, -2rem 0; }  /* both on */
+  92%  { mask-position: 0 0, -2rem 0; }
+  100% {
+    mask-image: linear-gradient(to right, transparent, #000 2rem),
+                linear-gradient(to left, transparent, #000 2rem);
+    mask-position: 0 0, 0 0;           /* left fade on, right fade off */
+  }
+}
+
+@media screen {
+  @supports (animation-timeline: scroll()) {
+    .table-wrap {
+      mask-size: calc(100% + 2rem) 100%;
+      mask-repeat: no-repeat;
+      mask-composite: intersect;
+      animation: table-edges linear both;
+      animation-duration: 1ms !important;
+      animation-timeline: scroll(self inline);
+    }
+  }
+}
+
 .dtable {
   inline-size: 100%;
   border-collapse: collapse;
@@ -678,4 +734,40 @@ html.is-loading body > * {
   .seg, .scope-select, .readout, .data-details { display: none; }
   .panel, .kpi { border: var(--rule-hair) solid var(--color-ink); break-inside: avoid; }
   .kpi-grid { grid-template-columns: repeat(4, 1fr); }
+}
+
+/* ------------------------------------------------------- high contrast
+   Windows high-contrast themes swap every colour for a short system
+   palette and drop background fills. Four marks on these pages are drawn
+   with a fill alone, so they vanished or looked alike: the mover bars were
+   gone, the three status dots (filled, half, open) all became the same
+   ring, the "this year" legend swatch disappeared, and the selected button
+   in each toggle looked like the others. Each is redrawn here in the
+   reader's own system colours. The legend matches the chart by shape, not
+   colour: a solid block for this year's bars, the thin line for last year's
+   (a border, which high contrast keeps and recolours, where a fill is lost). */
+@media (forced-colors: active) {
+  .mover-bar,
+  .delta-mark {
+    forced-color-adjust: none;
+  }
+  .swatch.is-current {               /* one border the full height: no seam where two would meet */
+    block-size: 0;
+    border-block-start: 0.6rem solid CanvasText;
+  }
+  .mover-bar { background: CanvasText; }
+  .delta-mark { border-color: CanvasText; }
+  .delta-mark.is-filled { background: CanvasText; }
+  .delta-mark.is-half {
+    background: linear-gradient(to right, CanvasText 0 50%, transparent 50% 100%);
+  }
+  .seg button.is-on {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  .seg button.is-on:focus-visible { outline-color: HighlightText; }
+  /* No edge fade on the scrolling tables: it dims the text it covers. The
+     fade's mask comes from its animation, so the animation is what goes. */
+  .table-wrap { animation: none; }
 }

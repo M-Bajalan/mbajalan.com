@@ -181,16 +181,24 @@
     range.step = M.whatIf.stepPct;
     range.value = state.push;
 
+    /* The page shows the push as "+10%". aria-valuetext gives a screen
+       reader the same words; without it the slider is read as a bare "10". */
+    var say = function () {
+      var text = '+' + state.push + '%';
+      if (out) out.textContent = text;
+      range.setAttribute('aria-valuetext', text);
+    };
+
     var update = function () {
       state.push = Number(range.value) || 0;
       state.sku = sel.value;
-      if (out) out.textContent = '+' + state.push + '%';
+      say();
       render();
     };
 
     range.addEventListener('input', update);
     sel.addEventListener('change', update);
-    if (out) out.textContent = '+' + state.push + '%';
+    say();
   }
 
   function renderReadout() {

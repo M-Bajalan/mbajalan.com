@@ -18,7 +18,8 @@ framework, and no third-party network requests — one self-hosted typeface (New
 tokens.css              design tokens — colour, type, spacing, motion
 styles.css              the porch
 site.js                 theme toggle
-fonts/                  Newsreader, self-hosted, with its licence
+fonts/                  Newsreader, self-hosted, cut to what the site uses, with its licence
+favicon.svg, favicon.ico, apple-touch-icon.png   the "b", drawn from the typeface
 demo/dashboard.css      dashboard-only styles, loaded only under /demo/
 demo/views.css, views.js    the executive / analyst / phone views
 demo/motion.css, motion.js  the entrance, off under reduced motion
