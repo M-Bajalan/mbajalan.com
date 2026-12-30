@@ -1,7 +1,7 @@
 # mbajalan.com
 
 Source for my personal site. Hand-written HTML and CSS, no build step, no dependencies, no
-framework, and no third-party network requests — one self-hosted typeface (Newsreader, SIL Open Font License, in `fonts/`), no CDN, no analytics.
+framework, and no third-party network requests — self-hosted typefaces (all SIL Open Font License, in `fonts/`), no CDN, no analytics.
 
 ## Pages
 
@@ -9,26 +9,26 @@ framework, and no third-party network requests — one self-hosted typeface (New
 |---|---|
 | `/` | The porch — who I am and what I build |
 | `/kibsu/` | [kibsu](https://github.com/M-Bajalan/kibsu), my open-source tool |
-| `/demo/sales/` | A sales-and-distribution dashboard built on entirely synthetic data |
-| `/demo/margin/` | A what-if on the same invented numbers: push volume, read the verdict on gross profit |
 
 ## Layout
 
 ```
-tokens.css              design tokens — colour, type, spacing, motion
-styles.css              the porch
+home.css                the home page, on its own: colours, type, layout
+pull.js                 the home page's first screen: the pictures that pull back as you scroll
+tokens.css              the inner pages' tokens — colour, type, spacing, motion
+styles.css              the inner pages' frame, and the kibsu page's text
+404.html                carries its own styles, so it stands if a stylesheet fails
 site.js                 theme toggle
-fonts/                  Newsreader, self-hosted, cut to what the site uses, with its licence
-favicon.svg, favicon.ico, apple-touch-icon.png   the "b", drawn from the typeface
-demo/dashboard.css      dashboard-only styles, loaded only under /demo/
-demo/views.css, views.js    the executive / analyst / phone views
-demo/motion.css, motion.js  the entrance, off under reduced motion
-demo/terminal.css       the third theme, demo pages only
-demo/charts.js          the sales page: hand-rolled SVG charts, no library
-demo/margin.css, margin.js  the margin page
-demo/build_sales_data.py  generates demo/sales-data.js and demo/margin-data.js
-demo/*-data.js          GENERATED — do not hand-edit
-og/build_card.py        builds the link-preview cards from the pages themselves
+fonts/                  self-hosted and cut to what the site uses, each with its licence: Young Serif,
+                        Instrument Sans and Sheet Mono (a cut of IBM Plex Mono, renamed as its licence
+                        asks, on the home page's papers only)
+tools/home_figures.py   fills in the kibsu result on the home page from the kibsu page
+tools/test_home.py      works the same result out a second way, and checks links and files
+tools/test_inner.py     the inner pages: files, links, licences, typefaces, share cards
+favicon.svg, favicon.ico, apple-touch-icon.png   the "b", drawn from Newsreader, the typeface
+                        the site used before and no longer serves
+og/build_card.py        builds the inner pages' link-preview cards from the pages themselves
+og/build_home_card.py   builds the home page's card from the line on the page
 ```
 
 ## Themes
@@ -38,7 +38,6 @@ one line and cannot drift apart. Which half is used is decided by `color-scheme`
 
 - no `data-theme` attribute → follows the operating system
 - `data-theme="light"` / `data-theme="dark"` → pinned by the reader
-- `data-theme="terminal"` → a third set of tokens, offered only on the demo pages
 
 The toggle only ever adds, changes or removes that one attribute. A one-line blocking snippet in
 each page's `<head>` applies a stored choice before first paint, so nobody gets a white flash.
@@ -46,23 +45,17 @@ The button ships `hidden` and is revealed by JavaScript, so with JavaScript off 
 control and the OS preference still works.
 
 Contrast, sRGB gamut and colour-vision-deficiency separation were measured rather than estimated
-before the palette was written. Status is never encoded by colour alone — every one is a word, a
-dot shape and a colour.
+before the palette was written.
 
-## The demo dashboards
+## The figures on the home page
 
-**All of their data is synthetic.** The products, trading companies and regions are invented and the
-figures are generated. Nothing in it comes from any employer, customer or distributor.
-
-The KPI tiles, the chart, the movers list and the coverage table are all views of one generated
-set of facts, and the generator refuses to write the data file unless the totals reconcile
-against it. To regenerate:
+The numbers in the pictures at the top are invented, and so is the line about 62 numbers. The
+kibsu result further down is real. It is not typed by hand, it is quoted from the kibsu page:
 
 ```
-python demo/build_sales_data.py
+python tools/home_figures.py     write it into index.html
+python tools/test_home.py        check it, the links and the files
 ```
-
-It is seeded, so the output is byte-identical every run and the committed files do not churn.
 
 ## Link-preview cards
 
@@ -72,6 +65,7 @@ itself still needs nothing):
 
 ```
 python og/build_card.py
+python og/build_home_card.py
 ```
 
 ## Preview locally

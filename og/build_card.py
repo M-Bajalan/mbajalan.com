@@ -1,16 +1,15 @@
 """
-Builds the social share cards (og:image) for mbajalan.com - from the pages themselves.
+Builds the inner pages' social share cards (og:image) for mbajalan.com - from the pages themselves.
+The home page's card is built by build_home_card.py.
 
 Each card is a nameplate on the left and, on the right, a piece of the real page: the
-tiles and the chart, the slider and its verdict, the tool's own output. Nothing on the
-right is drawn for the card, except one line of label where the picture would otherwise
-not say what it is. A browser opens the page, the script cuts a rectangle out of what it
-rendered, and that rectangle is the picture. If the page changes, running
-this again changes the card; a card that shows a dashboard the site does not have is
-not possible.
+tool's own output. Nothing on the right is drawn for the card. A browser opens the page,
+the script cuts a rectangle out of what it rendered, and that rectangle is the picture.
+If the page changes, running this again changes the card; a card that shows a page the
+site does not have is not possible.
 
 The words on the left are set by the same browser from the site's own tokens.css and
-its own typeface file, so the card cannot drift from the stylesheet either.
+its own typefaces, so the card cannot drift from the stylesheet either.
 
 Three things about og:image that decide the rest:
 
@@ -30,7 +29,7 @@ Needs:  Playwright for Python (python -m pip install playwright) and a Chromium 
         chromium`. Pillow is optional: with it, a card over the size ceiling is reduced
         to a 256-colour palette instead of merely being reported.
 Run:    python og/build_card.py            (from anywhere; it serves the repo itself)
-Out:    og/card-home-v3.png, og/card-demo-v2.png, og/card-margin-v2.png, og/card-kibsu-v3.png
+Out:    og/card-kibsu-v4.png
 """
 
 from __future__ import annotations
@@ -62,7 +61,6 @@ FRAME_LEFT, FRAME_TOP = 500, 78
 PAD = 22                           # the sheet's own margin, between its edge and the piece
 VIEW_W = WIDTH - FRAME_LEFT - 1 - PAD     # room for the piece: frame, less hairline and margin
 VIEW_H = HEIGHT - FRAME_TOP - 1 - PAD
-LABEL_H = 37                       # a label line above the piece: 25px of type and a 12px gap
 
 
 # --------------------------------------------------------------------------
@@ -74,55 +72,12 @@ LABEL_H = 37                       # a label line above the piece: 25px of type 
 # sentence under it which must not be sliced. `viewport` sets the width the page is
 # laid out at - it is a responsive page, so this chooses which layout is shown -
 # and `zoom` is the browser's own zoom, for type that would be too small to read
-# on a card. `prepare` runs in the page first, for a state worth showing. `label`
-# puts one line above the picture, for a picture that would not say what it is.
+# on a card. `band` and `on_band` are the colours the page's own title stands on.
 # --------------------------------------------------------------------------
 
 CARDS = {
-    "card-home-v3.png": dict(
-        headline="Mohammed<br>Bajalan",
-        headline_px=68,
-        standfirst="IT &amp; Business Intelligence Lead",
-        body="Nineteen years across networks, SAP and data. I build and run the data platforms "
-             "behind sales and distribution.",
-        foot="mbajalan.com",
-        page="/demo/sales/",       # the front page is prose; its card shows the work it points to
-        viewport=1128,
-        start="section[aria-labelledby='trend-h']",
-        end="[data-trend] svg",    # the chart and its month labels; the legend would be cut in half
-        zoom=1.17,                 # the whole chart, under its label
-        # Under his name, a dollar chart with no word of where it comes from reads as real
-        # figures. The other cards say it in their standfirst; this one says it on the picture.
-        label="Demo dashboard &mdash; synthetic data",
-    ),
-    "card-demo-v2.png": dict(
-        kicker="Mohammed Bajalan",
-        headline="Sales &amp;<br>distribution",
-        headline_px=70,
-        standfirst="Demo &mdash; synthetic data",       # the page's own banner label, word for word
-        body="No chart library, no build step, no external requests.",
-        foot="mbajalan.com/demo/sales",
-        page="/demo/sales/",
-        viewport=1128,
-        start=".kpi-grid",
-    ),
-    "card-margin-v2.png": dict(
-        kicker="Mohammed Bajalan",
-        headline="Margin<br>&amp; mix",
-        headline_px=78,
-        standfirst="Demo what-if &mdash; synthetic data",
-        body="Push volume on one product and read the verdict on gross profit.",
-        foot="mbajalan.com/demo/margin",
-        page="/demo/margin/",
-        viewport=700,              # under 40rem of dashboard the product list sits above the slider
-        start="section[aria-labelledby='push-h']",
-        end="section[aria-labelledby='push-h']",
-        zoom=1.04,                 # 630px of panel fills the frame's width less its two margins
-        # A twenty per cent push on the default product: revenue up, profit down.
-        prepare="""() => { const r = document.querySelector('[data-push]');
-                           r.value = 20; r.dispatchEvent(new Event('input', { bubbles: true })); }""",
-    ),
-    "card-kibsu-v3.png": dict(
+    "card-kibsu-v4.png": dict(
+        band="--band-along", on_band="--band-ink",
         kicker="Mohammed Bajalan",
         headline="kibsu",
         headline_px=92,
@@ -142,8 +97,7 @@ CARDS = {
 
 # --------------------------------------------------------------------------
 # The card itself: one HTML page, 1200 x 630, styled from the site's tokens.
-# The site builds hierarchy from small capitals and letter-spacing rather than from
-# size and colour, so the card does the same or it stops looking related.
+# The words stand on the colour the page's title stands on, the piece on the page's own.
 # --------------------------------------------------------------------------
 
 CARD_HTML = """<!DOCTYPE html>
@@ -157,59 +111,40 @@ CARD_HTML = """<!DOCTYPE html>
   * {{ box-sizing: border-box; }}
   body {{
     margin: 0; width: {w}px; height: {h}px; overflow: hidden; position: relative;
-    background: var(--color-paper-2); color: var(--color-ink);
+    background: var({band}); color: var({on_band});
     font-family: var(--font-body); -webkit-font-smoothing: antialiased;
   }}
   .words {{
     position: absolute; left: 64px; top: {top}px; bottom: 60px; width: {col}px;
     display: flex; flex-direction: column;
   }}
-  .small {{
-    margin: 0; font-size: 17px; line-height: 1.45; letter-spacing: 0.17em;
-    text-transform: uppercase; color: var(--color-neutral);
-  }}
-  .kicker {{ margin-bottom: 18px; }}
+  .small {{ margin: 0; font-size: 21px; line-height: 1.35; }}
+  .kicker {{ margin-bottom: 16px; }}
   h1 {{
-    margin: 0; font-family: var(--font-display); font-weight: 600;
-    font-size: {headline_px}px; line-height: 0.98; letter-spacing: -0.018em;
-    color: var(--color-ink-2);
+    margin: 0 0 26px; font-family: var(--font-display); font-weight: 400;
+    font-size: {headline_px}px; line-height: 1; letter-spacing: -0.02em;
   }}
-  /* .mast-rule, in its two weights */
-  .rule {{
-    height: 8px; margin: 24px 0 22px; border: 0;
-    border-top: 3px solid var(--color-rule-strong);
-    border-bottom: 1px solid var(--color-rule);
-  }}
-  .standfirst {{ color: var(--color-accent); text-wrap: balance; }}
-  .body {{ margin: 16px 0 0; font-size: 25px; line-height: 1.32; }}
-  .foot {{
-    margin-top: auto; padding-top: 16px;
-    border-top: 1px solid var(--color-rule-strong);
-  }}
-  /* The sheet. Lighter than the card, the way the page is lighter than its footer
-     band; a hairline, not a shadow - the house rule. */
+  .standfirst {{ font-weight: 700; text-wrap: balance; }}
+  .body {{ margin: 14px 0 0; font-size: 25px; line-height: 1.32; }}
+  .foot {{ margin-top: auto; padding-top: 16px; border-top: 2px solid currentColor; }}
+  /* The sheet: a piece of the page, on the page's own colour. */
   .sheet {{
     position: absolute; left: {fl}px; top: {ft}px; right: 0; bottom: 0; overflow: hidden;
     background: var(--color-paper);
-    border-top: 1px solid var(--color-rule-strong);
-    border-left: 1px solid var(--color-rule-strong);
-    border-top-left-radius: var(--radius-sm);
     padding: {pad}px 0 0 {pad}px;
   }}
   .sheet img {{ display: block; width: {iw}px; height: {ih}px; max-width: none; }}
-  .sheet .label {{ margin: 0 0 12px; line-height: 25px; }}
 </style>
 </head>
 <body>
   <div class="words">
     {kicker}
     <h1>{headline}</h1>
-    <hr class="rule">
     <p class="small standfirst">{standfirst}</p>
     <p class="body">{body}</p>
     <p class="small foot">{foot}</p>
   </div>
-  <div class="sheet">{label}<img alt="" src="data:image/png;base64,{figure}"></div>
+  <div class="sheet"><img alt="" src="data:image/png;base64,{figure}"></div>
 </body>
 </html>
 """
@@ -246,10 +181,10 @@ def launch(pw):
     raise SystemExit("no Chromium to drive: install Edge or Chrome, or run  playwright install chromium")
 
 
-# True once the site's typeface has actually arrived. Asked of the loaded faces, not of
+# True once the site's typefaces have actually arrived. Asked of the loaded faces, not of
 # fonts.check(): that answers "yes" for a family the page never declared.
-TYPEFACE_IN = """() => [...document.fonts].some(
-    f => f.family.replace(/["']/g, '') === 'Newsreader' && f.status === 'loaded')"""
+TYPEFACE_IN = """() => ['Young Serif', 'Instrument Sans'].every(name => [...document.fonts].some(
+    f => f.family.replace(/["']/g, '') === name && f.status === 'loaded'))"""
 
 
 def settle(page) -> None:
@@ -259,9 +194,8 @@ def settle(page) -> None:
     try:
         page.wait_for_function(TYPEFACE_IN, timeout=15000)
     except Exception:
-        raise SystemExit("the typeface did not load; the card would be set in the fallback face")
+        raise SystemExit("the typefaces did not load; the card would be set in the fallback face")
     page.evaluate("document.fonts.ready")
-    page.wait_for_function("!document.documentElement.classList.contains('is-loading')")
     page.wait_for_timeout(250)
 
 
@@ -277,9 +211,6 @@ def figure(browser, base: str, spec: dict) -> tuple[bytes, int, int]:
     page = ctx.new_page()
     page.goto(base + spec["page"], wait_until="load")
     settle(page)
-    if spec.get("prepare"):
-        page.evaluate(spec["prepare"])
-        page.wait_for_timeout(250)
 
     box = page.evaluate(
         """([a, b]) => { const s = document.querySelector(a), e = b ? document.querySelector(b) : null;
@@ -294,8 +225,7 @@ def figure(browser, base: str, spec: dict) -> tuple[bytes, int, int]:
 
     # In page pixels: enough to fill the frame, never past `end`, never more than the page has.
     w = min(VIEW_W / zoom, box["docW"] - box["x"])
-    room = VIEW_H - (LABEL_H if spec.get("label") else 0)
-    h = min(room / zoom, (box["stop"] or box["docH"]) - box["y"])
+    h = min(VIEW_H / zoom, (box["stop"] or box["docH"]) - box["y"])
     if box["y"] + h > 2400:
         raise SystemExit(f"{spec['page']}: the cut runs past the window the page was rendered in")
     # Snapped outward to whole device pixels: a border that lands on the edge of the cut
@@ -311,11 +241,10 @@ def figure(browser, base: str, spec: dict) -> tuple[bytes, int, int]:
 def card(browser, base: str, spec: dict, fig: tuple[bytes, int, int]) -> bytes:
     png, iw, ih = fig
     kicker = f'<p class="small kicker">{spec["kicker"]}</p>' if spec.get("kicker") else ""
-    label = f'<p class="small standfirst label">{spec["label"]}</p>' if spec.get("label") else ""
     doc = CARD_HTML.format(
         base=base, w=WIDTH, h=HEIGHT, fl=FRAME_LEFT, ft=FRAME_TOP, pad=PAD, iw=iw, ih=ih,
         top=FRAME_TOP if kicker else FRAME_TOP + 6, col=FRAME_LEFT - 64 - 44,
-        kicker=kicker, label=label, headline=spec["headline"], headline_px=spec["headline_px"],
+        kicker=kicker, band=spec["band"], on_band=spec["on_band"], headline=spec["headline"], headline_px=spec["headline_px"],
         standfirst=spec["standfirst"], body=spec["body"], foot=html.escape(spec["foot"]),
         figure=base64.b64encode(png).decode("ascii"),
     )

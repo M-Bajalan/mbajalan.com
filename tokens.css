@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Design tokens — Newsprint
+   Design tokens — the inner pages
    --------------------------------------------------------------------------
    THEMING, in one paragraph:
 
@@ -19,84 +19,23 @@
    light-dark() one. Browsers too old for light-dark() ignore the second
    declaration and get the light theme — the same look v1 shipped with.
 
-   Every ratio quoted in the comments was MEASURED, not estimated: oklch was
-   converted to sRGB, then to WCAG relative luminance. The status marks were
-   additionally checked under simulated protanopia, deuteranopia and
-   tritanopia. Gate script and method:
-   scratchpad/contrast.py + verify_final.py (2026-08-16).
+   Every ratio quoted in the comments was measured, not estimated: oklch to
+   sRGB, then to WCAG relative luminance. The status marks were also checked
+   under simulated protanopia, deuteranopia and tritanopia.
    ========================================================================== */
 
-/* The one served typeface. Variable: optical size 6-72 (the masthead and the
-   body text get different drawings from one file) and weight, used at 400
-   and 600. The file is cut to what the site needs: weights 400-800 (the
-   light half is gone; the heavy end stays because shortening the axis from
-   the top shifted glyph edges by fractions of a pixel) and the characters
-   the pages use: every keyboard character, the marks they set (curly quotes,
-   em dash, true minus, multiplication sign, middle dot, degree) and a few
-   spares (en dash, left quote, ellipsis, no-break space, plus-minus,
-   copyright). 64 KB, down from 132 KB, and pixel-identical to the full file.
-   unicode-range lists exactly what the file holds; a character outside it
-   is drawn by the stand-in below. swap: text paints in the fallback serif at
-   once and re-flows into Newsreader when the file lands. */
-@font-face {
-  font-family: "Newsreader";
-  font-style: normal;
-  font-weight: 400 600;
-  font-display: swap;
-  src: url("/fonts/newsreader-latin.woff2") format("woff2");
-  unicode-range: U+0020-007E, U+00A0, U+00A9, U+00B0-00B1, U+00B7, U+00D7, U+2013-2014, U+2018-2019, U+201C-201D, U+2026, U+2212;
-}
+/* The two typefaces the inner pages share with the home page: Young Serif for
+   the name, titles and headings, Instrument Sans for everything else. Each
+   file is cut to the characters the pages use. swap: text paints in the
+   stand-in at once and changes when the file lands. */
+@font-face { font-family: "Young Serif"; src: url("/fonts/young-serif-latin.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Instrument Sans"; font-weight: 400; src: url("/fonts/instrument-sans-latin.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Instrument Sans"; font-weight: 700; src: url("/fonts/instrument-sans-bold-latin.woff2") format("woff2"); font-display: swap; }
 
-/* What the reader sees for the moment before Newsreader lands, sized to take
-   up the same room. Georgia is about a tenth wider than Newsreader at text
-   sizes and a sixth wider in bold, so without this the swap re-wrapped five
-   of the home page's nine paragraphs, dropped the masthead from two lines to
-   one, and moved everything below it: the page was 183px taller in the
-   fallback (measured at 390px wide), a layout shift of 0.10 on a slow
-   connection. size-adjust scales the stand-in so the lines break where the
-   real face will break them.
-
-   The ratios were measured in the browser, on this site's own text, at the
-   sizes each breakpoint actually sets — Newsreader's optical-size axis makes
-   it narrower as it gets larger, so one number cannot serve a phone's 16px
-   body and a laptop's 20px. Hence the two sets.
-
-   Where there is no local Georgia (Android), the face has no source, the
-   browser skips it, and the stack falls through to the system serif exactly
-   as before. The stand-in is only ever a stand-in. */
-@font-face {
-  font-family: "Newsreader Fallback";
-  font-style: normal;
-  font-weight: 400;
-  src: local("Georgia");
-  size-adjust: 95%;
-}
-
-@font-face {
-  font-family: "Newsreader Fallback";
-  font-style: normal;
-  font-weight: 600;
-  src: local("Georgia Bold"), local("Georgia-Bold");
-  size-adjust: 85.5%;
-}
-
-@media (min-width: 48rem) {
-  @font-face {
-    font-family: "Newsreader Fallback";
-    font-style: normal;
-    font-weight: 400;
-    src: local("Georgia");
-    size-adjust: 91%;
-  }
-
-  @font-face {
-    font-family: "Newsreader Fallback";
-    font-style: normal;
-    font-weight: 600;
-    src: local("Georgia Bold"), local("Georgia-Bold");
-    size-adjust: 89%;
-  }
-}
+/* The stand-ins, scaled so the lines break in the same places. */
+@font-face { font-family: "Young Stand-in"; src: local("Georgia"); size-adjust: 112.7%; }
+@font-face { font-family: "Instrument Stand-in"; font-weight: 400; src: local("Arial"); size-adjust: 101.8%; }
+@font-face { font-family: "Instrument Stand-in"; font-weight: 700; src: local("Arial Bold"), local("Arial-BoldMT"); size-adjust: 98.3%; }
 
 :root {
   color-scheme: light dark;
@@ -106,51 +45,73 @@
 :root[data-theme="dark"]  { color-scheme: dark;  }
 
 :root {
-  /* === Colour — Newsprint ================================================
-     Light: warm cream paper, warm near-black ink, rust accent.
-     Dark:  the same press at night — warm near-black paper, warm off-white
-            ink, the rust lifted to stay legible. Not an inversion; the dark
-            values were chosen and measured independently.
+  /* === Colour ============================================================
+     The page is the home page's: near-white in light, blue-black in dark.
+     The dashboards keep their own inks, their dark red and their status
+     colours. The dark values were chosen and measured on their own.
      ====================================================================== */
 
   /* Page and surfaces */
-  --color-paper: oklch(97% 0.011 75);
-  --color-paper: light-dark(oklch(97% 0.011 75), oklch(17% 0.010 62));
+  --color-paper: oklch(98% 0.006 95);
+  --color-paper: light-dark(oklch(98% 0.006 95), oklch(18% 0.018 280));
 
-  --color-paper-2: oklch(94% 0.013 75);          /* footer band */
-  --color-paper-2: light-dark(oklch(94% 0.013 75), oklch(21% 0.011 62));
+  --color-paper-2: oklch(94% 0.013 75);          /* notices, total rows, output blocks */
+  --color-paper-2: light-dark(oklch(94% 0.013 75), oklch(21% 0.020 280));
 
   --color-surface: oklch(99.5% 0.006 75);        /* cards, panels */
-  --color-surface: light-dark(oklch(99.5% 0.006 75), oklch(22.5% 0.012 62));
+  --color-surface: light-dark(oklch(99.5% 0.006 75), oklch(23% 0.022 280));
+
+  /* The frame round the content: masthead, title band, footer */
+  --frame-ink: oklch(22% 0.020 280);
+  --frame-ink: light-dark(oklch(22% 0.020 280), oklch(93% 0.010 95));
+
+  --frame-soft: oklch(45% 0.020 280);
+  --frame-soft: light-dark(oklch(45% 0.020 280), oklch(75% 0.015 280));
+
+  /* A page's title stands on the colour its part of the line has on the home
+     page: dashboards, finance, and what runs along the whole line. */
+  --band-dashboards: oklch(85% 0.060 20);
+  --band-dashboards: light-dark(oklch(85% 0.060 20), oklch(35% 0.055 12));
+
+  --band-finance: oklch(40% 0.100 5);
+  --band-finance: light-dark(oklch(40% 0.100 5), oklch(30% 0.085 0));
+
+  --band-along: oklch(92% 0.016 95);
+  --band-along: light-dark(oklch(92% 0.016 95), oklch(24% 0.014 95));
+
+  --band-ink: oklch(22% 0.020 280);              /* on the two light bands */
+  --band-ink: light-dark(oklch(22% 0.020 280), oklch(97% 0.008 95));
+
+  --band-ink-finance: oklch(97% 0.008 95);
 
   /* Rules — decorative dividers, deliberately below 3:1. WCAG 1.4.11 scopes
      non-text contrast to UI components and MEANINGFUL graphics; a hairline
-     is neither, and darkening it would destroy the newsprint texture. */
+     is neither. */
   --color-rule: oklch(80% 0.015 70);
   --color-rule: light-dark(oklch(80% 0.015 70), oklch(32% 0.012 60));
 
-  --color-rule-strong: oklch(70% 0.018 65);      /* double rule under masthead */
+  --color-rule-strong: oklch(70% 0.018 65);      /* under table heads, over totals */
   --color-rule-strong: light-dark(oklch(70% 0.018 65), oklch(42% 0.014 58));
 
   /* Text tiers — all measured >= 4.5:1 on paper, paper-2 and surface */
-  --color-neutral: oklch(45% 0.014 65);          /* meta, axis labels  6.8:1 / 7.7:1 */
+  --color-neutral: oklch(45% 0.014 65);          /* meta, axis labels  7.0:1 / 7.6:1 */
   --color-neutral: light-dark(oklch(45% 0.014 65), oklch(72% 0.014 68));
 
-  --color-muted: oklch(40% 0.013 60);            /* nav links          8.5:1 / 9.5:1 */
+  --color-muted: oklch(40% 0.013 60);            /* nav links          8.7:1 / 9.4:1 */
   --color-muted: light-dark(oklch(40% 0.013 60), oklch(78% 0.012 66));
 
-  --color-ink: oklch(21% 0.014 55);              /* body              16.3:1 / 14.6:1 */
+  --color-ink: oklch(21% 0.014 55);              /* body              16.7:1 / 14.3:1 */
   --color-ink: light-dark(oklch(21% 0.014 55), oklch(91% 0.010 75));
 
-  --color-ink-2: oklch(15% 0.012 50);            /* headings          18.0:1 / 17.5:1 */
+  --color-ink-2: oklch(15% 0.012 50);            /* headings          18.6:1 / 17.2:1 */
   --color-ink-2: light-dark(oklch(15% 0.012 50), oklch(97% 0.009 78));
 
   /* Accent — chroma sits just inside the sRGB gamut at each lightness, so the
      browser renders what is declared instead of silently clipping it. */
-  --color-accent: oklch(37% 0.128 32);           /* links             10.2:1 / 8.2:1 */
+  --color-accent: oklch(37% 0.128 32);           /* links             10.4:1 / 8.1:1 */
   --color-accent: light-dark(oklch(37% 0.128 32), oklch(75% 0.130 45));
 
-  --color-accent-2: oklch(30% 0.108 30);         /* hover             13.1:1 / 11.4:1 */
+  --color-accent-2: oklch(30% 0.108 30);         /* hover             13.4:1 / 11.2:1 */
   --color-accent-2: light-dark(oklch(30% 0.108 30), oklch(84% 0.098 52));
 
   --color-focus: oklch(37% 0.128 32);
@@ -186,7 +147,7 @@
 
   /* Light "bad" moved from brick (15°) to wine (345°) on 2026-08-16: the brick sat
      17° from the rust accent, so "declining" and "this year" read as one colour
-     two panels apart. Measured after the move: 10.7:1 / 9.8:1 / 11.5:1 on the
+     two panels apart. Measured after the move: 11.0:1 / 9.8:1 / 11.5:1 on the
      three surfaces; separation from the accent 0.047 -> 0.108; worst-case CVD
      separation from good/warn 0.214 (was 0.216). Dark left as measured. */
   --mark-bad: oklch(36% 0.140 345);
@@ -195,24 +156,27 @@
   /* Status TEXT — deltas. Needs the full 4.5:1, and the +/- sign already
      provides the redundant encoding, so these are tuned for legibility
      rather than for CVD separation. */
-  --text-good: oklch(48% 0.094 170);             /* 5.5:1 / 10.1:1 */
+  --text-good: oklch(48% 0.094 170);             /* 5.9:1 / 9.9:1 */
   --text-good: light-dark(oklch(48% 0.094 170), oklch(78% 0.130 158));
 
-  --text-bad: oklch(40% 0.160 0);                /* 9.2:1 / 7.3:1 — light moved with the mark, see above */
+  --text-bad: oklch(40% 0.160 0);                /* 9.5:1 / 7.1:1 — light moved with the mark, see above */
   --text-bad: light-dark(oklch(40% 0.160 0), oklch(72% 0.140 28));
 
   /* === Typography ========================================================
-     ONE typeface is served, from this domain: Newsreader (SIL Open Font
-     License, licence text in /fonts/OFL.txt), as a single latin variable
-     file carrying optical size 6-72 and weights 400-600, declared in the
-     @font-face block above. Before 2026-08-16 nothing was served and the
-     stack fell straight through to the reader's system serif -- the
-     personality existed only on paper. The site still calls no third party.
-     The mono stack is deliberately left to the system.
+     Two typefaces are served, both from this domain and both under the SIL
+     Open Font License, with the licence texts beside them in /fonts/. The
+     figures use the reader's own monospaced face.
      ====================================================================== */
-  --font-display: "Newsreader", "Newsreader Fallback", ui-serif, Georgia, "Times New Roman", serif;
-  --font-body:    "Newsreader", "Newsreader Fallback", ui-serif, Georgia, "Times New Roman", serif;
+  --font-display: "Young Serif", "Young Stand-in", Georgia, serif;
+  --font-body:    "Instrument Sans", "Instrument Stand-in", system-ui, sans-serif;
   --font-outlier: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  /* Young Serif has one weight, and labels are set as written. A theme with
+     its own face (terminal.css) sets these its own way. */
+  --display-weight: 400;
+  --display-weight-note: 400;
+  --label-caps: normal;
+  --label-track: 0;
 
   --text-xs:   0.75rem;    /* 12px  */
   --text-sm:   0.875rem;   /* 14px  */
@@ -221,8 +185,7 @@
   --text-lg:   1.5625rem;  /* 25px  */
   --text-xl:   1.9531rem;  /* 31.25px */
   --text-2xl:  2.4414rem;  /* 39px  */
-  --text-mast:  clamp(2.25rem, 5vw + 1rem, 3.625rem);
-  --text-title: clamp(1.9531rem, 3vw + 1rem, 2.4414rem);
+  --text-title: clamp(1.875rem, 3.35vw, 3.125rem);
   --text-kpi:   clamp(1.5625rem, 2.5vw + 0.75rem, 1.9531rem);
 
   --leading-tight: 1.15;
@@ -255,7 +218,7 @@
   --radius-sm: 0.125rem;
   --radius-pill: 999px;
 
-  /* === Motion — Newsprint reads as static print. The motion budget is one
+  /* === Motion — the page reads as print. The motion budget is one
      colour shift and one chart draw-in, both zero under reduced motion. === */
   --ease-out:    cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in:     cubic-bezier(0.7, 0, 0.84, 0);

@@ -1,5 +1,5 @@
-/* Hallmark · macrostructure: Long Document · theme: Newsprint · nav: N6 masthead · footer: Ft1 (reduced)
- * genre: editorial · enrichment: none (typography only) · anchor hue: rust ~32° · stamped 2026-08-16 (audit) */
+/* The inner pages: the frame they share with the home page, and the kibsu page's text.
+   The home page has a stylesheet of its own, home.css. */
 /* ==========================================================================
    Reset — minimal, print-aware
    ========================================================================== */
@@ -105,113 +105,134 @@ a:active {
 }
 
 /* ==========================================================================
-   N6 · Newspaper masthead
+   Masthead — the home page's, on the measure of the dashboards
    ========================================================================== */
 
 .nav-mast {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  gap: var(--space-sm);
-  padding: var(--space-2xl) var(--page-gutter) 0;
-  text-align: center;
-}
-
-/* Theme toggle — ships hidden in the markup and is revealed by site.js. With
-   JavaScript off there is no dead control on the page, and the OS preference
-   still works, because that path is pure CSS. */
-
-.theme-toggle {
-  position: absolute;
-  inset-block-start: var(--space-md);
-  inset-inline-end: var(--page-gutter);
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  justify-content: center;
-  /* 44px minimum, so it is a real target on a phone */
-  inline-size: 2.75rem;
-  block-size: 2.75rem;
-  padding: 0;
-  border: var(--rule-hair) solid transparent;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--color-muted);
-  cursor: pointer;
-  transition: color var(--dur-short) var(--ease-out),
-              border-color var(--dur-short) var(--ease-out);
-}
-
-.theme-toggle:hover {
-  color: var(--color-accent);
-  border-color: var(--color-rule);
-}
-
-.theme-toggle:active {
-  color: var(--color-accent-2);
-  border-color: var(--color-rule-strong);
-}
-
-.theme-toggle:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
+  gap: 0.5rem 2rem;
+  padding: 1rem max(var(--page-gutter), (100% - var(--measure-wide)) / 2);
+  color: var(--frame-ink);
 }
 
 .mast-name {
+  margin: 0 auto 0 0;
   font-family: var(--font-display);
-  font-weight: 600;
-  font-style: normal;
-  font-size: var(--text-mast);
-  line-height: var(--leading-tight);
-  letter-spacing: -0.01em;
-  color: var(--color-ink-2);
-  margin: 0;
-  max-width: 100%;
-  overflow-wrap: anywhere;
-  min-width: 0;
+  font-weight: var(--display-weight);
+  font-size: 1.375rem;
+  line-height: 1.1;
 }
 
 .mast-nav ul {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  list-style: none;
-  gap: var(--space-md) var(--space-lg);
+  gap: 1.75rem;
   margin: 0;
   padding: 0;
+  list-style: none;
+}
+
+.nav-mast a {
+  color: inherit;
+}
+
+.mast-name a {
+  text-decoration: none;
 }
 
 .mast-nav a {
-  /* The link text is 16px tall, which is under the 24px minimum target size
-     (WCAG 2.5.8). Padding rather than a larger font keeps the masthead
-     rhythm identical while making the target real on a phone. */
   display: inline-block;
-  padding-block: var(--space-2xs);
-  font-size: var(--text-sm);
-  font-variant: small-caps;
-  letter-spacing: 0.06em;
-  white-space: nowrap;
-  text-decoration: none;
-  color: var(--color-muted);
+  padding-block: 0.5rem;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  text-underline-offset: 0.2em;
 }
 
 .mast-nav a:hover,
-.mast-nav a:focus-visible {
-  color: var(--color-accent);
+.page-band a:hover {
+  color: inherit;
+  text-decoration-thickness: 3px;
 }
 
-.mast-rule {
-  width: 100%;
-  max-width: 48rem;
-  height: var(--space-2xs);
-  margin: var(--space-lg) auto 0;
+.nav-mast a:focus-visible,
+.page-band a:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 4px;
+}
+
+/* Theme toggle — ships hidden in the markup and is revealed by site.js. With
+   JavaScript off there is no dead control on the page, and the OS preference
+   still works, because that path is pure CSS. 44px, so it is a real target
+   on a phone. */
+
+.theme-toggle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  margin-inline-end: -0.75rem;
+  padding: 0;
   border: 0;
-  border-top: var(--rule-hair) solid var(--color-rule-strong);
-  border-bottom: var(--rule-hair) solid var(--color-rule-strong);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.theme-toggle:hover {
+  background: var(--frame-ink);
+  color: var(--color-paper);
+}
+
+.theme-toggle:active {
+  opacity: 0.7;
+}
+
+.theme-toggle:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 4px;
 }
 
 /* ==========================================================================
-   Long Document — continuous prose
+   Title band — the page's title on the colour of its part of the line.
+   The colour runs to both edges of the window from inside a centred column:
+   a shadow as wide as the screen, cut off above and below.
+   ========================================================================== */
+
+.page-band {
+  --band: var(--band-dashboards);
+  --on-band: var(--band-ink);
+  padding-block: 2.5rem 2.25rem;
+  background: var(--band);
+  color: var(--on-band);
+  box-shadow: 0 0 0 100vmax var(--band);
+  clip-path: inset(0 -100vmax);
+}
+
+.page-band.is-along {
+  --band: var(--band-along);
+}
+
+.page-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-size: var(--text-title);
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.lede {
+  max-width: 36rem;
+  margin: 0.75rem 0 0;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+
+/* ==========================================================================
+   Text page — headings on the left, text on the right, as on the home page
    ========================================================================== */
 
 main {
@@ -221,74 +242,44 @@ main {
 }
 
 .prose {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.6fr);
+  column-gap: 4rem;
   width: 100%;
-  max-width: var(--measure);
-  padding-block: var(--space-2xl) var(--space-3xl);
+  max-width: var(--measure-wide);
+  padding-bottom: 4rem;
+  color: var(--frame-ink);
+}
+
+.prose > * {
+  grid-column: 2;
+}
+
+.prose > .page-band {
+  grid-column: 1 / -1;
+  margin-bottom: 3rem;
 }
 
 .prose > p {
-  margin: 0 0 var(--space-lg);
-  max-width: var(--measure);
-  font-size: var(--text-base);
-  line-height: var(--leading-body);
+  max-width: 46rem;
+  margin: 0;
+  font-size: 1.0625rem;
+  line-height: 1.5;
 }
 
-.lede {
-  font-size: var(--text-md);
-  line-height: var(--leading-snug);
-  color: var(--color-ink-2);
-  font-weight: 400;
-  margin-bottom: var(--space-2xl);
-}
-
-/* Run-in lead-ins — the magazine device that makes continuous prose skimmable
-   without turning the page into a CV with section headers. Each identity
-   thread opens with one, so a reader scanning in eight seconds still picks up
-   networks / SAP / data / AI. */
-
-/* The proof, one line under the opening. The story below is long on purpose;
-   this is for the reader who wants to see the work before reading about it.
-   The Work section used to start two and a half screens down, on a laptop
-   and on a phone alike. */
-.lede:has(+ .see-work) {
-  margin-bottom: var(--space-md);
-}
-
-.prose > .see-work {
-  margin-bottom: var(--space-2xl);
-  /* On a phone this is two lines. Balanced, they break in the middle of the
-     sentence rather than wherever the first line happens to run out — which
-     is a different word in the stand-in face than in the real one, so a
-     word used to hop lines when the typeface arrived. */
+.prose > h2 {
+  grid-column: 1;
+  margin: 3rem 0 0;
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-size: 1.5rem;
+  line-height: 1.15;
   text-wrap: balance;
 }
 
-.run-in {
-  font-variant: small-caps;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: var(--color-ink-2);
-}
-
-.prose h2.inline {
-  font-family: var(--font-display);
-  font-style: normal;
-  font-weight: 600;
-  font-size: var(--text-lg);
-  font-variant: small-caps;
-  letter-spacing: 0.02em;
-  color: var(--color-ink-2);
-  margin: var(--space-2xl) 0 var(--space-md);
-  padding-bottom: var(--space-2xs);
-  border-bottom: var(--rule-hair) solid var(--color-accent);
-  display: inline-block;
-  max-width: 100%;
-  overflow-wrap: anywhere;
-  min-width: 0;
-}
-
-.prose h2.inline:first-of-type {
-  margin-top: var(--space-3xl);
+.prose > h2 + *,
+.prose > h2 + pre {
+  margin-top: 3rem;
 }
 
 .meta {
@@ -296,12 +287,11 @@ main {
   font-size: var(--text-xs);
   letter-spacing: 0.01em;
   color: var(--color-neutral);
-  margin: 0 0 var(--space-md);
+  margin: 0;
 }
 
-.links {
-  font-size: var(--text-base);
-  margin: 0 0 var(--space-lg);
+.prose > .meta {
+  font-size: var(--text-xs);
 }
 
 /* Elsewhere — plain list, hairline separation */
@@ -314,6 +304,7 @@ main {
   list-style: none;
   margin: 0;
   padding: 0;
+  font-size: 1.0625rem;
 }
 
 .elsewhere li {
@@ -327,60 +318,6 @@ main {
 
 .elsewhere a {
   white-space: nowrap;
-}
-
-/* Masthead name as a link (inner pages return home through it) */
-
-.mast-name a {
-  color: inherit;
-  text-decoration: none;
-}
-
-.mast-name a:hover {
-  color: var(--color-accent);
-}
-
-/* Page title — inner pages, where the masthead name is no longer the h1 */
-
-.page-title {
-  font-family: var(--font-display);
-  font-style: normal;
-  font-weight: 600;
-  font-size: var(--text-title);
-  line-height: var(--leading-tight);
-  letter-spacing: -0.01em;
-  color: var(--color-ink-2);
-  margin: 0 0 var(--space-sm);
-  max-width: 100%;
-  overflow-wrap: anywhere;
-  min-width: 0;
-}
-
-/* Work — the products list. One entry today, built to take more. */
-
-.work {
-  list-style: none;
-  margin: 0 0 var(--space-lg);
-  padding: 0;
-}
-
-.work > li {
-  margin: 0 0 var(--space-lg);
-  padding-inline-start: var(--space-md);
-  border-inline-start: var(--rule-hair) solid var(--color-rule);
-}
-
-.work-name {
-  font-size: var(--text-base);
-  margin: 0 0 var(--space-2xs);
-}
-
-.work-note {
-  display: block;
-  color: var(--color-neutral);
-  font-size: var(--text-sm);
-  line-height: var(--leading-snug);
-  max-width: var(--measure);
 }
 
 /* Terminal blocks — real output, no fake window chrome.
@@ -440,7 +377,7 @@ pre.output.wraps .ln.rule {
 }
 
 /* ==========================================================================
-   Ft1 · Mast-headed footer (reduced — domain + year only)
+   Footer — domain and year
    ========================================================================== */
 
 .foot-mast {
@@ -448,50 +385,85 @@ pre.output.wraps .ln.rule {
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: var(--space-xs) var(--space-lg);
-  padding: var(--space-lg) var(--page-gutter) var(--space-2xl);
-  margin-top: var(--space-2xl);
-  border-top: var(--rule-hair) solid var(--color-rule);
-  background: var(--color-paper-2);
-  max-width: 100%;
+  gap: 0 var(--space-lg);
+  padding: 1.5rem max(var(--page-gutter), (100% - var(--measure-wide)) / 2) 3rem;
+  color: var(--frame-soft);
+}
+
+.foot-mast::before {
+  content: "";
+  flex-basis: 100%;
+  margin-bottom: 0.5rem;
+  border-top: 2px solid var(--frame-ink);
 }
 
 .foot-domain,
 .foot-year {
   margin: 0;
-  font-family: var(--font-body);
-  font-size: var(--text-sm);
-  color: var(--color-neutral);
-  white-space: nowrap;
-}
-
-.foot-domain {
-  letter-spacing: 0.01em;
+  font-size: 1rem;
+  line-height: 1.5;
 }
 
 /* ==========================================================================
-   Responsive — verified at 320 / 375 / 414 / 768
+   Narrow — the widths at which the home page changes too
    ========================================================================== */
 
-@media (max-width: 26.5625rem) {
-  /* <= 425px: tighten the masthead rhythm on small phones */
+@media (max-width: 60rem) {
   .nav-mast {
-    padding-top: var(--space-xl);
+    gap: 0.25rem 0.875rem;
+    padding-block: 0.5rem;
   }
 
-  /* At these widths the name is nearly as wide as the screen, so the theme
-     button's column runs straight through it — measured: the two boxes
-     overlapped at every width from 360 to 414. Tuck the button into the top
-     corner, where its icon clears the capitals. */
+  .mast-name {
+    font-size: 1.0625rem;
+  }
+
+  .mast-nav ul {
+    gap: 0.75rem;
+  }
+
+  .mast-nav a {
+    font-size: 0.9375rem;
+  }
+
   .theme-toggle {
-    inset-block-start: 0;
-    inset-inline-end: var(--space-xs);
+    margin-inline-end: -0.875rem;
+  }
+
+  .page-band {
+    padding-block: 1.625rem 1.5rem;
+  }
+
+  .lede,
+  .prose > p,
+  .elsewhere {
+    font-size: 1rem;
   }
 
   .prose {
-    padding-block: var(--space-xl) var(--space-2xl);
+    grid-template-columns: minmax(0, 1fr);
+    padding-bottom: 1.75rem;
   }
 
+  .prose > * {
+    grid-column: 1;
+  }
+
+  .prose > .page-band {
+    margin-bottom: 1.75rem;
+  }
+
+  .prose > h2 {
+    margin-top: 2rem;
+  }
+
+  .prose > h2 + *,
+  .prose > h2 + pre {
+    margin-top: 0.5rem;
+  }
+}
+
+@media (max-width: 26.5625rem) {
   /* keep the output block readable without letting it widen the page */
   pre.cmd,
   pre.output {
@@ -499,14 +471,14 @@ pre.output.wraps .ln.rule {
   }
 }
 
-@media (min-width: 48rem) {
-  .prose > p,
-  .lede {
-    font-size: var(--text-md);
+@media (max-width: 24rem) {
+  .nav-mast {
+    flex-wrap: wrap;
   }
 
-  .mast-nav a {
-    font-size: var(--text-base);
+  .mast-nav {
+    order: 3;
+    width: 100%;
   }
 }
 
@@ -548,8 +520,12 @@ pre.output.wraps .ln.rule {
     display: none;
   }
 
-  .mast-rule {
-    border-color: var(--color-ink);
+  /* No colour behind the title on paper, so its text goes back to ink. */
+  .page-band {
+    padding-block: 0.5rem;
+    background: none;
+    box-shadow: none;
+    color: var(--color-ink);
   }
 
   a {
@@ -564,8 +540,14 @@ pre.output.wraps .ln.rule {
   }
 
   .prose {
-    max-width: 100%;
-    padding-block: var(--space-lg) var(--space-md);
+    display: block;
+    padding-bottom: 0;
+  }
+
+  .prose > h2,
+  .prose > h2 + *,
+  .prose > h2 + pre {
+    margin-top: 0.75rem;
   }
 
   pre.cmd,
@@ -580,11 +562,6 @@ pre.output.wraps .ln.rule {
   /* the URL-after-link rule would wreck the output block */
   pre a[href^="http"]::after {
     content: "";
-  }
-
-  .foot-mast {
-    background: transparent;
-    border-top: var(--rule-hair) solid var(--color-ink);
   }
 
   @page {

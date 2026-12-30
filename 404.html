@@ -8,47 +8,72 @@
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<!-- Deliberately self-contained: a 404 has to render even if the site
-     stylesheet is the thing that failed. Colours are inlined rather than
-     tokenised for that reason, but they still follow the reader's theme so
-     this page does not flash white at someone browsing in the dark. -->
+<!-- Deliberately self-contained: this page has to render even if the site's
+     stylesheet is the thing that failed, so its colours are written here. The
+     typefaces are asked for by address, and Georgia and Arial stand in if they
+     do not come. The theme follows the reader's choice, then the system. -->
+<script>try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
-  :root { color-scheme: light dark; }
-
-  html, body {
-    height: 100%;
-    margin: 0;
+  @font-face { font-family: "Young Serif"; src: url("/fonts/young-serif-latin.woff2") format("woff2"); font-display: swap; }
+  @font-face { font-family: "Instrument Sans"; src: url("/fonts/instrument-sans-latin.woff2") format("woff2"); font-display: swap; }
+  :root {
+    color-scheme: light dark;
+    --page: #faf8f4;
+    --page: light-dark(oklch(98% .006 95), oklch(18% .018 280));
+    --ink: #181a26;
+    --ink: light-dark(oklch(22% .02 280), oklch(93% .01 95));
+    --band: #e9e5da;
+    --band: light-dark(oklch(92% .016 95), oklch(24% .014 95));
+    --edge: max(clamp(1.25rem, 5vw, 3rem), (100vw - 78rem) / 2);
   }
-  body {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: #faf4ed;
-    background: light-dark(#faf4ed, #130e0b);
-    color: #1e1712;
-    color: light-dark(#1e1712, #e5e0da);
-    font-family: Georgia, 'Times New Roman', serif;
-    text-align: center;
+  :root[data-theme="light"] { color-scheme: light; }
+  :root[data-theme="dark"] { color-scheme: dark; }
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 400 1.0625rem/1.5 "Instrument Sans", Arial, sans-serif; }
+  a { color: inherit; text-underline-offset: .2em; }
+  a:hover { text-decoration-thickness: 3px; }
+  a:active { opacity: .7; }
+  :focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
+  header { display: flex; align-items: center; gap: .5rem 2rem; padding: 1rem var(--edge); }
+  .mast-name { margin: 0 auto 0 0; font: 400 1.375rem/1.1 "Young Serif", Georgia, serif; }
+  .mast-name a { text-decoration: none; }
+  ul { display: flex; gap: 1.75rem; margin: 0; padding: 0; list-style: none; }
+  li a { display: inline-block; padding-block: .5rem; }
+  .theme-toggle { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; margin-right: -.75rem; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+  .theme-toggle:hover { background: var(--ink); color: var(--page); }
+  main { padding: 2.5rem var(--edge) 2.25rem; background: var(--band); }
+  h1 { margin: 0 0 1rem; font: 400 clamp(1.875rem, 3.35vw, 3.125rem)/1.06 "Young Serif", Georgia, serif; letter-spacing: -.02em; }
+  @media (max-width: 60rem) {
+    header { gap: .25rem .875rem; padding-block: .5rem; }
+    .mast-name { font-size: 1.0625rem; }
+    ul { gap: .75rem; font-size: .9375rem; }
+    .theme-toggle { margin-right: -.875rem; }
+    main { padding-block: 1.625rem 1.5rem; }
   }
-  main {
-    padding: 2rem;
-  }
-  p {
-    font-size: 1.1rem;
-    margin: 0 0 1.5rem;
-  }
-  a {
-    color: #75190a;
-    color: light-dark(#75190a, #f19266);
-    text-decoration: underline;
-    text-underline-offset: 3px;
+  @media print { nav, .theme-toggle { display: none; } main { background: none; } }
+  @media (max-width: 24rem) {
+    header { flex-wrap: wrap; }
+    nav { order: 3; width: 100%; }
   }
 </style>
 </head>
 <body>
+<header>
+  <p class="mast-name"><a href="/">Mohammed Bajalan</a></p>
+  <nav aria-label="Primary">
+    <ul>
+      <li><a href="/#work">Work</a></li>
+      <li><a href="/#writing">Writing</a></li>
+      <li><a href="/#elsewhere">Elsewhere</a></li>
+    </ul>
+  </nav>
+  <button class="theme-toggle" type="button" hidden aria-label="Switch theme"></button>
+</header>
 <main>
-  <p>Page not found.</p>
+  <h1>Page not found.</h1>
   <a href="/">mbajalan.com</a>
 </main>
+<script src="/site.js" defer></script>
 </body>
 </html>

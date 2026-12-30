@@ -9,14 +9,15 @@
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="preload" href="/fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/young-serif-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
 
 <meta property="og:title" content="kibsu">
 <meta property="og:description" content="Reads your coding-agent instructions and reports which of them can actually be verified.">
 <meta property="og:url" content="https://mbajalan.com/kibsu/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Mohammed Bajalan">
-<meta property="og:image" content="https://mbajalan.com/og/card-kibsu-v3.png">
+<meta property="og:image" content="https://mbajalan.com/og/card-kibsu-v4.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -25,7 +26,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="kibsu">
 <meta name="twitter:description" content="Reads your coding-agent instructions and reports which of them can actually be verified.">
-<meta name="twitter:image" content="https://mbajalan.com/og/card-kibsu-v3.png">
+<meta name="twitter:image" content="https://mbajalan.com/og/card-kibsu-v4.png">
 <meta name="twitter:image:alt" content="kibsu — open source, Python, no dependencies, MIT. Beside the name, the command that runs it and the report it prints.">
 
 <!-- Applies a stored theme before first paint, so a reader who chose dark
@@ -69,25 +70,26 @@
     </ul>
   </nav>
   <button class="theme-toggle" type="button" hidden aria-label="Switch theme"></button>
-  <hr class="mast-rule" aria-hidden="true">
 </header>
 
 <main id="main">
   <article class="prose">
-    <h1 class="page-title">kibsu</h1>
-    <p class="lede">What can your agents not do in this repository yet?</p>
+    <div class="page-band is-along">
+      <h1 class="page-title">kibsu</h1>
+      <p class="lede">What can your agents not do in this repository yet?</p>
+    </div>
 
     <p>You have written instructions for coding agents, an AGENTS.md, a CLAUDE.md, a skills directory, a .cursorrules file. Kibsu reads them alongside your git history and reports which of those instructions anyone could actually verify were followed, and which ones only work when a human remembers.</p>
 
-    <h2 class="inline" id="why">Why it exists</h2>
+    <h2 id="why">Why it exists</h2>
     <p>It started as a practical problem. People write those instructions carefully, and then nobody checks whether the agents followed them. I wanted to know how many of them were even checkable in the first place &mdash; how many could be settled either way by someone who was not in the room. So I counted, and then I wrote a tool that counts.</p>
 
-    <h2 class="inline" id="run">Run it</h2>
+    <h2 id="run">Run it</h2>
     <pre class="cmd">pip install kibsu
 python -m kibsu report /path/to/any/repo</pre>
     <p class="meta">Python 3.8 and up. No dependencies. MIT.</p>
 
-    <h2 class="inline" id="output">What it prints</h2>
+    <h2 id="output">What it prints</h2>
     <pre class="output wraps"><span class="ln">  WHAT YOUR AGENTS CANNOT DO HERE YET</span>
 <span class="ln">  /tmp/superpowers</span>
 <span class="ln rule">  --------------------------------------------------------------------------</span>
@@ -101,10 +103,10 @@ python -m kibsu report /path/to/any/repo</pre>
 <span class="ln">  Nothing was written to this repo - run `git status` to confirm.</span></pre>
     <p class="meta">Real output, against a public repository at commit 3dcbd5c. Re-run with scorer 0.11.0 on 2026-10-11 before being pasted.</p>
 
-    <h2 class="inline" id="writes">What it writes</h2>
+    <h2 id="writes">What it writes</h2>
     <p>The read-only commands write nothing. Run one, then run git status. Four commands write on purpose and say so before they do: index writes the index file, install and gate --install vendor tools and wire hooks, both reversible, and check --receipt writes a receipt. Everything else reads only.</p>
 
-    <h2 class="inline" id="links">Links</h2>
+    <h2 id="links">Links</h2>
     <ul class="elsewhere">
       <li><a href="https://github.com/M-Bajalan/kibsu">Source</a></li>
       <li><a href="https://pypi.org/project/kibsu/">PyPI</a></li>
