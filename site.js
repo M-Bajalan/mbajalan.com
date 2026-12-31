@@ -1,7 +1,7 @@
-/* Site behaviour — theme toggle.
+/* Site behaviour — theme toggle, and the year in the foot.
  *
  * The theme itself is CSS: every colour token is a light-dark() pair, and
- * `color-scheme` picks the half. So all this file does is add, change, or
+ * `color-scheme` picks the half. So all the toggle does is add, change, or
  * remove one attribute on <html>.
  *
  *   no data-theme        -> color-scheme: light dark -> follows the OS
@@ -19,7 +19,7 @@
  *
  * A one-line blocking snippet in each page's <head> applies the stored
  * choice before first paint, so a reader who picked dark never sees a white
- * flash. This file runs later and only handles the button.
+ * flash. This file runs later and only handles the button and the year.
  *
  * The button is markup-hidden by default and revealed here. With JavaScript
  * off there is no dead control on the page, and the OS preference still
@@ -111,7 +111,17 @@
     btn.setAttribute('title', 'Switch to ' + to + ' theme');
   }
 
+  /* The year in the foot is the reader's own. The one typed on the page stands
+     in where this does not run, and when the reader's clock is behind it. */
+  function setYear() {
+    var foot = document.querySelector('.foot .year, .foot-year');
+    var now = new Date().getFullYear();
+    if (foot && now > Number(foot.textContent)) foot.textContent = now;
+  }
+
   function init() {
+    setYear();
+
     var btn = document.querySelector('.theme-toggle');
     if (!btn) return;
 
