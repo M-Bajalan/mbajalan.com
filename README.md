@@ -23,7 +23,8 @@ fonts/                  self-hosted and cut to what the site uses, each with its
                         Instrument Sans and Sheet Mono (a cut of IBM Plex Mono, renamed as its licence
                         asks, on the home page's papers only)
 tools/home_figures.py   fills in the kibsu result on the home page from the kibsu page
-tools/test_home.py      works the same result out a second way, and checks links and files
+tools/test_home.py      works the same result out a second way, and checks links and files, and that
+                        the years in IT are the same word in the three description tags and the text
 tools/test_inner.py     the inner pages: files, links, licences, typefaces, share cards
 tools/test_year.py      the year in the foot, with the clock set to other dates
 favicon.svg, favicon.ico, apple-touch-icon.png   the "b", drawn from Newsreader, the typeface

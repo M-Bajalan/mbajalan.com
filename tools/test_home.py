@@ -4,6 +4,7 @@ Checks the home page. Exit code 1 if anything fails.
   figures   the kibsu verdict, counted from the findings on the kibsu page. The line that
             tools/home_figures.py copies is not read here
   typed     no digit on a paper that is not one of those figures
+  years     the years in IT: the same word in the three description tags and in the paragraph
   files     nothing loaded from another site; every file, link target and font licence exists
   drafts    fails while a line on the page is still marked as draft (data-draft), and names them
 
@@ -52,6 +53,15 @@ for paper in re.findall(r'<div class="sheet".*?\n  </div>|<span class="proof".*?
     words = html.unescape(re.sub(r"<[^>]+>", " ", rest))
     bad += [f"digit typed by hand near: {words[max(0, m.start() - 20):m.end() + 10].strip()!r}" for m in re.finditer(r"\d+", words)]
 report("no figure typed by hand on a paper", bad)
+
+# years
+places = {tag: rf'<meta (?:name|property)="{tag}" content="[^"]*?([\w-]+) years\b' for tag in ("description", "og:description", "twitter:description")}
+places["paragraph"] = r"<p>([\w-]+) years in IT\."
+found = {place: re.findall(pattern, page) for place, pattern in places.items()}
+bad = [f"{place}: found {len(words)} times, expected once" for place, words in found.items() if len(words) != 1]
+if len({word for words in found.values() for word in words}) > 1:
+    bad += [f"{place}: {word} years" for place, words in found.items() for word in words]
+report("the years in IT, the same word in four places", bad)
 
 # files
 bad = []
